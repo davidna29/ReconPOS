@@ -49,6 +49,13 @@
         </div>
     </div>
 
+    @if (($tidakKredit ?? 0) > 0)
+        <div class="card mt-4 border border-amber-300 bg-amber-50 p-4 text-body-sm text-amber-900">
+            {{ $tidakKredit }} faktur berstatus selain APPROVED (mis. CANCELED). Faktur tersebut
+            <strong>tidak</strong> dihitung sebagai PPN masukan yang dapat dikreditkan.
+        </div>
+    @endif
+
     <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
         {{-- Pengaturan masa --}}
         <div class="card-pad">
@@ -178,6 +185,7 @@
                         <th class="text-right">DPP</th>
                         <th class="text-right">DPP Nilai Lain</th>
                         <th class="text-right">PPN</th>
+                        <th>Status</th>
                         <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -191,6 +199,9 @@
                             <td class="mono text-right">{{ number_format($f->dpp, 0, ',', '.') }}</td>
                             <td class="mono text-right">{{ number_format($f->dpp_nilai_lain, 0, ',', '.') }}</td>
                             <td class="mono text-right">{{ number_format($f->ppn, 0, ',', '.') }}</td>
+                            <td>
+                                <span class="badge {{ $f->status_faktur === 'APPROVED' ? 'badge-green' : 'badge-amber' }}">{{ $f->status_faktur }}</span>
+                            </td>
                             <td class="text-right">
                                 <form method="POST" action="{{ route('ppn.masukan.destroy', [$masa, $f]) }}" class="inline" data-confirm="Hapus faktur {{ $f->nomor_faktur }} dari masa ini?">
                                     @csrf
@@ -203,7 +214,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center text-secondary">Belum ada faktur masukan — impor file Coretax di atas.</td>
+                            <td colspan="9" class="text-center text-secondary">Belum ada faktur masukan — impor file Coretax di atas.</td>
                         </tr>
                     @endforelse
                 </tbody>

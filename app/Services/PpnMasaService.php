@@ -66,7 +66,8 @@ class PpnMasaService
             (int) ($masa->faktor_num ?? 11),
             (int) ($masa->faktor_den ?? 12),
         );
-        $masukan = (int) $masa->masukan()->sum('ppn');
+        // Hanya faktur APPROVED yang dapat dikreditkan (CANCELED/REPLACED tidak dihitung).
+        $masukan = (int) $masa->masukan()->where('status_faktur', 'APPROVED')->sum('ppn');
         $kompensasi = (int) $masa->kompensasi_awal;
 
         $masa->forceFill([

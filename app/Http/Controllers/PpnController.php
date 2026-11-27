@@ -68,11 +68,12 @@ class PpnController extends Controller
         $this->hitungan->hitungUlang($ppnMasa);
 
         $masukan = $ppnMasa->masukan()->orderByDesc('tanggal_faktur')->orderByDesc('id')->paginate(25);
+        $tidakKredit = $ppnMasa->masukan()->where('status_faktur', '!=', 'APPROVED')->count();
         $riwayat = ExportBatch::where('format', 'PPN')
             ->where('filter_bulan', sprintf('%04d-%02d', $ppnMasa->tahun, $ppnMasa->masa))
             ->latest()->limit(10)->get();
 
-        return view('ppn.show', ['masa' => $ppnMasa, 'masukan' => $masukan, 'riwayat' => $riwayat]);
+        return view('ppn.show', ['masa' => $ppnMasa, 'masukan' => $masukan, 'riwayat' => $riwayat, 'tidakKredit' => $tidakKredit]);
     }
 
     public function update(Request $request, PpnMasa $ppnMasa)
@@ -118,7 +119,7 @@ class PpnController extends Controller
 
     public function importMasukan(Request $request, PpnMasa $ppnMasa)
     {
-        $request->validate(['file' => ['required', 'file', 'mimes:xlsx', 'max:10240']]);
+        $request->validate(['file' => ['required', 'file', 'max:10240', new \App\Rules\XlsxFile]]);
 
         try {
             $hasil = $this->impor->import($ppnMasa, $request->file('file')->getRealPath());

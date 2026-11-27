@@ -341,4 +341,105 @@ class PpnTest extends TestCase
         $this->assertSame(2, PpnMasukan::count());
         $this->assertSame(1, PpnMasa::count());
     }
+
+    // ---- Validasi file (MIME tidak standar) ----
+
+    /** Urutkan ulang arsip agar [Content_Types].xml di akhir → finfo mendeteksi application/zip. */
+    private function jadikanMimeZip(string $path): void
+    {
+        $src = new \ZipArchive;
+        $src->open($path);
+        $entries = [];
+        for ($i = 0; $i < $src->numFiles; $i++) {
+            $nama = $src->getNameIndex($i);
+            $entries[$nama] = $src->getFromIndex($i);
+        }
+        $src->close();
+
+        $ct = $entries['[Content_Types].xml'] ?? null;
+        unset($entries['[Content_Types].xml']);
+
+        @unlink($path);
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE);
+        foreach ($entries as $nama => $isi) {
+            $zip->addFromString($nama, $isi);
+        }
+        if ($ct !== null) {
+            $zip->addFromString('[Content_Types].xml', $ct);
+        }
+        $zip->close();
+    }
+
+    private function headerSeptember(): array
+    {
+        return ['NPWP Penjual', 'Nama Penjual', 'Nomor Faktur Pajak', 'Tanggal Faktur Pajak', 'Masa Pajak', 'Tahun', 'Status Faktur', 'Harga Jual/Penggantian/DPP', 'DPP Nilai Lain/DPP', 'PPN', 'PPnBM'];
+    }
+
+    public function test_file_xlsx_dengan_mime_zip_tetap_diterima(): void
+    {
+        $this->authUser();
+        $masa = PpnMasa::create(['masa' => 9, 'tahun' => 2026, 'npwp' => '1000000009989210']);
+
+        $path = $this->tulisXlsx($this->headerSeptember(), [
+            ['0030943294732000', 'INDOBAN RODAKENCANA ABADI', '04002600405184797', '2026-09-29T00:00:00', 'September', '2026', 'APPROVED', '16554000', '15174500', '1820940', '0'],
+        ]);
+        $this->jadikanMimeZip($path);
+
+        $this->post(route('ppn.masukan.import', $masa), [
+            'file' => new UploadedFile($path, 'data_export_1795796197503.xlsx', null, null, true),
+        ])->assertRedirect(route('ppn.show', $masa));
+
+        $this->assertSame(1, $masa->masukan()->count());
+        $this->assertSame(1820940, $masa->fresh()->ppn_masukan);
+    }
+
+    public function test_file_zip_biasa_rename_xlsx_ditolak(): void
+    {
+        $this->authUser();
+        $masa = PpnMasa::create(['masa' => 9, 'tahun' => 2026, 'npwp' => '1000000009989210']);
+
+        $path = tempnam(sys_get_temp_dir(), 'fake').'.xlsx';
+        $zip = new \ZipArchive;
+        $zip->open($path, \ZipArchive::CREATE);
+        $zip->addFromString('readme.txt', 'bukan excel');
+        $zip->close();
+
+        $this->post(route('ppn.masukan.import', $masa), [
+            'file' => new UploadedFile($path, 'fake.xlsx', null, null, true),
+        ])->assertSessionHasErrors('file');
+
+        $this->assertSame(0, $masa->masukan()->count());
+    }
+
+    public function test_file_masa_berbeda_ditolak(): void
+    {
+        $this->authUser();
+        $masa = PpnMasa::create(['masa' => 10, 'tahun' => 2026, 'npwp' => '1000000009989210']);
+
+        $path = $this->tulisXlsx($this->headerSeptember(), [
+            ['0030943294732000', 'INDOBAN RODAKENCANA ABADI', '04002600405184797', '2026-09-29T00:00:00', 'September', '2026', 'APPROVED', '16554000', '15174500', '1820940', '0'],
+        ]);
+
+        $this->post(route('ppn.masukan.import', $masa), [
+            'file' => new UploadedFile($path, 'september.xlsx', null, null, true),
+        ])->assertSessionHas('import_errors');
+
+        $this->assertSame(0, $masa->masukan()->count());
+    }
+
+    public function test_ppn_masukan_hanya_menghitung_approved(): void
+    {
+        $masa = PpnMasa::create([
+            'masa' => 9, 'tahun' => 2026, 'npwp' => '1000000009989210', 'bruto_override' => 1110000,
+        ]);
+        $dasar = ['ppn_masa_id' => $masa->id, 'nama_penjual' => 'X', 'tanggal_faktur' => '2026-09-10', 'dpp' => 1000000, 'dpp_nilai_lain' => 916667];
+
+        PpnMasukan::create($dasar + ['nomor_faktur' => '04002600000000001', 'ppn' => 110000, 'status_faktur' => 'APPROVED']);
+        PpnMasukan::create($dasar + ['nomor_faktur' => '04002600000000002', 'ppn' => 50000, 'status_faktur' => 'CANCELED']);
+
+        app(PpnMasaService::class)->hitungUlang($masa);
+
+        $this->assertSame(110000, $masa->fresh()->ppn_masukan);
+    }
 }

@@ -54,6 +54,7 @@ class PpnMasukanImportService
         $barisOk = [];
         $dilewati = 0;
         $seen = [];
+        $masaDitemukan = [];
 
         foreach (array_slice($rows, $headerIndex + 1) as $row) {
             $nama = trim((string) ($row[$map['nama']] ?? ''));
@@ -78,6 +79,16 @@ class PpnMasukanImportService
                 continue;
             }
             $seen[$nomor] = true;
+
+            // Catat masa pajak yang tertulis di file (untuk cek kesesuaian masa tujuan).
+            if (isset($map['masa'], $map['tahun'])) {
+                $bulanFile = $this->namaBulanKeAngka((string) ($row[$map['masa']] ?? ''));
+                $tahunFile = trim((string) ($row[$map['tahun']] ?? ''));
+                if ($bulanFile && is_numeric($tahunFile)) {
+                    $kunci = sprintf('%02d/%04d', $bulanFile, (int) $tahunFile);
+                    $masaDitemukan[$kunci] = ($masaDitemukan[$kunci] ?? 0) + 1;
+                }
+            }
 
             $tanggal = $this->parseTanggal($row[$map['tanggal']] ?? null);
             if (! $tanggal) {
@@ -122,6 +133,15 @@ class PpnMasukanImportService
                 'masa_pengkreditan' => $masaPengkreditan,
                 'sumber_file' => basename($path),
             ];
+        }
+
+        if (count($masaDitemukan) > 0) {
+            $tujuan = sprintf('%02d/%04d', $masa->masa, $masa->tahun);
+            $asing = array_values(array_diff(array_keys($masaDitemukan), [$tujuan]));
+            if (count($asing) > 0) {
+                throw new ImportFileException([], 'File ini berisi faktur masa '.implode(', ', $asing)
+                    .', bukan masa '.$tujuan.'. Buka masa yang sesuai lalu impor ulang.');
+            }
         }
 
         if (count($errors) > 0) {
@@ -178,6 +198,8 @@ class PpnMasukanImportService
                 'status' => $this->cari($norm, fn ($h) => str_contains($h, 'status')),
                 'masa_pengkreditan' => $this->cari($norm, fn ($h) => str_contains($h, 'masa pajak pengkredi')),
                 'tahun_pengkreditan' => $this->cari($norm, fn ($h) => str_contains($h, 'tahun pajak pengkred')),
+                'masa' => $this->cari($norm, fn ($h) => str_contains($h, 'masa pajak') && ! str_contains($h, 'pengkredi')),
+                'tahun' => $this->cari($norm, fn ($h) => (str_starts_with($h, 'tahun') || $h === 'tahun') && ! str_contains($h, 'pengkred')),
             ];
 
             // Nomor faktur: kolom "faktur" yang bukan tanggal dan bukan "kode dan nomor seri".
