@@ -13,14 +13,15 @@ use Illuminate\Support\Facades\DB;
  */
 class HargaService
 {
-    public function marginEfektif(Barang $barang, ?TokoSetting $settings = null): int
+    public function marginEfektif(Barang $barang, ?TokoSetting $settings = null): float
     {
         $settings ??= TokoSetting::utama();
+        $margin = $barang->margin_override ?? $settings->margin_default;
 
-        return $barang->margin_override ?? (int) $settings->margin_default;
+        return round((float) $margin, 2);
     }
 
-    public function hitungHargaJual(int $hargaBeli, int $marginPersen): int
+    public function hitungHargaJual(int $hargaBeli, float $marginPersen): int
     {
         return (int) round($hargaBeli * (1 + $marginPersen / 100));
     }
@@ -127,7 +128,7 @@ class HargaService
  *
  * @return int jumlah SKU yang diperbarui
  */
-public function terapkanMarginDefaultKeSemua(int $marginDefault): int
+public function terapkanMarginDefaultKeSemua(float $marginDefault): int
 {
     $diupdate = 0;
 

@@ -95,7 +95,7 @@
 
             <div>
                 <label class="label">Margin Override (%)</label>
-                <input type="number" name="margin_override" min="0" max="1000" value="{{ old('margin_override', $barang?->margin_override) }}" placeholder="kosong = ikut margin global ({{ $settings?->margin_default }}%)" class="input">
+                <input type="number" name="margin_override" min="0" max="1000" step="0.01" value="{{ old('margin_override', $barang?->margin_override) }}" placeholder="kosong = ikut margin global ({{ rtrim(rtrim(number_format((float) ($settings?->margin_default ?? 0), 2, ',', '.'), '0'), ',') }}%)" class="input">
             </div>
 
             <div>
@@ -121,7 +121,7 @@
                     {{ $barang && $barang->mode_harga_jual === 'otomatis' ? 'readonly' : 'required' }}>
                 <span class="hint" id="harga-jual-hint">
                     @if ($barang && $barang->mode_harga_jual === 'otomatis')
-                        Otomatis: harga beli {{ rupiah($barang->harga_beli_terakhir) }} × margin {{ $settings?->margin_default }}% = {{ rupiah($barang->harga_jual) }}
+                        Otomatis: harga beli {{ rupiah($barang->harga_beli_terakhir) }} × margin {{ rtrim(rtrim(number_format((float) ($settings?->margin_default ?? 0), 2, ',', '.'), '0'), ',') }}% = {{ rupiah($barang->harga_jual) }}
                     @else
                         Diisi manual pada mode Kunci Manual.
                     @endif

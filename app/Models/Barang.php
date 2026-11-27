@@ -15,6 +15,13 @@ class Barang extends Model
         'mode_harga_jual', 'harga_jual', 'stock', 'lokasi_rak', 'status',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'margin_override' => 'float',
+        ];
+    }
+
     /** Label merk utk grouping Rekap Stok (NULL/'' → 'Tanpa Merk'). */
     public function labelMerk(): string
     {

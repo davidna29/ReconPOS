@@ -38,7 +38,7 @@ class HargaTest extends TestCase
             'sn_atau_non_sn' => 'NON_SN', 'margin_override' => 50,
         ]);
         $harga = app(HargaService::class);
-        $this->assertSame(50, $harga->marginEfektif($barang));
+        $this->assertSame(50.0, $harga->marginEfektif($barang));
     }
 
     public function test_toggle_mode_otomatis_hitung_ulang_seketika(): void
@@ -169,5 +169,52 @@ class HargaTest extends TestCase
         $this->post(route('pengaturan.terapkan-margin'))
             ->assertSessionHas('success');
         $this->assertSame(105000, (int) Barang::where('kode_barang', 'B-W1')->first()->harga_jual);
+    }
+
+    public function test_margin_desimal_dihitung_dengan_benar(): void
+    {
+        $harga = app(HargaService::class);
+        // 583.919 x 1,056 = 616.618,464 -> 616.618
+        $this->assertSame(616618, $harga->hitungHargaJual(583919, 5.6));
+        // 1.000.000 x 1,0555 = 1.055.500
+        $this->assertSame(1055500, $harga->hitungHargaJual(1000000, 5.55));
+        $this->assertSame(1000000, $harga->hitungHargaJual(1000000, 0.0));
+    }
+
+    public function test_margin_desimal_override_dan_histori(): void
+    {
+        TokoSetting::utama()->update(['margin_default' => 5.6]);
+        $barang = Barang::create([
+            'tipe_item' => 'barang', 'kode_barang' => 'B-DES', 'nama' => 'Desimal',
+            'sn_atau_non_sn' => 'NON_SN', 'mode_harga_jual' => 'otomatis', 'margin_override' => 7.25,
+        ]);
+
+        $harga = app(HargaService::class);
+        $this->assertSame(7.25, $harga->marginEfektif($barang));
+
+        $harga->catatPembelian($barang, 400000, now());
+        $barang->refresh();
+
+        $this->assertSame(429000, (int) $barang->harga_jual); // 400.000 x 1,0725
+        $this->assertSame(7.25, (float) $barang->historiHarga()->first()->margin_dipakai);
+    }
+
+    public function test_web_simpan_margin_desimal_dan_terapkan(): void
+    {
+        $this->actingAs(User::create(['name' => 'A', 'email' => 'd@a.id', 'password' => 'x']));
+        Barang::create([
+            'tipe_item' => 'barang', 'kode_barang' => 'B-W2', 'nama' => 'Web2',
+            'sn_atau_non_sn' => 'NON_SN', 'mode_harga_jual' => 'otomatis',
+            'harga_beli_terakhir' => 500000, 'harga_jual' => 600000,
+        ]);
+
+        $this->post(route('pengaturan.update'), [
+            'nama_toko' => 'Toko', 'margin_default' => '5.6',
+        ])->assertRedirect();
+
+        $this->assertSame(5.6, (float) TokoSetting::utama()->fresh()->margin_default);
+
+        $this->post(route('pengaturan.terapkan-margin'))->assertSessionHas('success');
+        $this->assertSame(528000, (int) Barang::where('kode_barang', 'B-W2')->first()->harga_jual); // 500.000 x 1,056
     }
 }

@@ -52,8 +52,8 @@
                 </h3>
                 <div>
                     <label class="label">Margin Default (%) <span class="text-danger-red">*</span></label>
-                    <input type="number" name="margin_default" min="0" max="1000" value="{{ $settings->margin_default }}" class="input">
-                    <span class="hint">harga_jual = harga_beli × (1 + margin%). SKU dengan margin_override memakai nilai sendiri (PRD 4.1).</span>
+                    <input type="number" name="margin_default" min="0" max="1000" step="0.01" value="{{ $settings->margin_default }}" class="input">
+                    <span class="hint">harga_jual = harga_beli × (1 + margin%). Boleh desimal, mis. <span class="mono">5.6</span> (tulis dengan titik). SKU dengan margin_override memakai nilai sendiri (PRD 4.1).</span>
                 </div>
                 <div class="mt-3">
                     <label class="label">PPN Otomatis Pembelian (%)</label>
@@ -185,11 +185,11 @@
             <p class="text-body-sm text-secondary">Setelah mengubah Margin Default & menekan <strong>Simpan Semua Pengaturan</strong>, klik tombol ini utk menghitung ulang harga jual semua SKU mode otomatis yang tidak punya override (histori harga lama tetap). SKU manual_terkunci & ber-override tidak disentuh.</p>
         </div>
         <form method="POST" action="{{ route('pengaturan.terapkan-margin') }}"
-            onsubmit="return confirm('Terapkan margin {{ $settings->margin_default }}% ke SEMUA SKU mode otomatis (tanpa override)? Histori harga lama tetap.');">
+            onsubmit="return confirm('Terapkan margin {{ rtrim(rtrim(number_format((float) $settings->margin_default, 2, ',', '.'), '0'), ',') }}% ke SEMUA SKU mode otomatis (tanpa override)? Histori harga lama tetap.');">
             @csrf
             <button class="btn btn-secondary">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">calculate</span>
-                Terapkan ke Semua SKU Otomatis ({{ $settings->margin_default }}%)
+                Terapkan ke Semua SKU Otomatis ({{ rtrim(rtrim(number_format((float) $settings->margin_default, 2, ',', '.'), '0'), ',') }}%)
             </button>
         </form>
     </div>

@@ -123,6 +123,7 @@
                         <th>Ukuran</th>
                         <th>Kategori</th>
                         <th class="text-right">Harga Jual</th>
+                        <th class="text-right">Margin</th>
                         <th class="text-center">Stock</th>
                         <th>Status</th>
                         <th class="text-right">Aksi</th>
@@ -157,6 +158,12 @@
                             <td data-label="Ukuran" class="mono">{{ $b->ukuran_ban ?? '-' }}</td>
                             <td data-label="Kategori">{{ $b->kategori?->nama ?? '-' }}</td>
                             <td data-label="Harga Jual" class="mono text-right">{{ rupiah($b->harga_jual) }}</td>
+                            <td data-label="Margin" class="text-right whitespace-nowrap">
+                                <span class="mono">{{ rtrim(rtrim(number_format((float) ($b->margin_override ?? $marginDefault ?? 0), 2, ',', '.'), '0'), ',') }}%</span>
+                                @if ($b->margin_override !== null)
+                                    <span class="badge badge-amber text-[10px]">manual</span>
+                                @endif
+                            </td>
                             <td data-label="Stok" class="text-center">
                                 <span class="mono {{ $b->stock <= 0 ? 'text-danger-red' : ($b->stock <= ($ambang ?? 3) ? 'text-hutang-amber' : 'text-slate-700') }}">
                                     {{ $b->stock }}

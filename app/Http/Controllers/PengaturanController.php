@@ -42,7 +42,7 @@ class PengaturanController extends Controller
             'alamat' => ['nullable', 'string'],
             'telepon' => ['nullable', 'string', 'max:40'],
             'npwp' => ['nullable', 'string', 'max:30'],
-            'margin_default' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'margin_default' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'ppn_persen' => ['nullable', 'integer', 'min:0', 'max:100'],
             'ppn_tarif' => ['nullable', 'integer', 'min:0', 'max:100'],
             'ppn_faktor_num' => ['nullable', 'integer', 'min:1', 'max:100'],
@@ -78,7 +78,7 @@ class PengaturanController extends Controller
             'alamat' => $data['alamat'] ?? $settings->alamat,
             'telepon' => $data['telepon'] ?? $settings->telepon,
             'npwp' => trim($data['npwp'] ?? $settings->npwp),
-            'margin_default' => (int) ($data['margin_default'] ?? $settings->margin_default),
+            'margin_default' => round((float) ($data['margin_default'] ?? $settings->margin_default), 2),
             'ppn_persen' => (int) ($data['ppn_persen'] ?? $settings->ppn_persen ?? 11),
             'ppn_tarif' => (int) ($data['ppn_tarif'] ?? $settings->ppn_tarif ?? 12),
             'ppn_faktor_num' => (int) ($data['ppn_faktor_num'] ?? $settings->ppn_faktor_num ?? 11),
@@ -110,11 +110,12 @@ class PengaturanController extends Controller
     public function terapkanMargin()
     {
         $settings = TokoSetting::utama();
-        $margin = (int) $settings->margin_default;
+        $margin = round((float) $settings->margin_default, 2);
         $count = app(\App\Services\HargaService::class)->terapkanMarginDefaultKeSemua($margin);
+        $label = rtrim(rtrim(number_format($margin, 2, ',', '.'), '0'), ',');
 
         return redirect()->route('pengaturan.index')
-            ->with('success', "Margin {$margin}% diterapkan ke {$count} SKU otomatis (histori harga lama tetap).");
+            ->with('success', "Margin {$label}% diterapkan ke {$count} SKU otomatis (histori harga lama tetap).");
     }
 
     /** Ubah password admin (keamanan akun — 1 akun tanpa registrasi publik). */

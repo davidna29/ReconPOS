@@ -21,6 +21,7 @@ class TokoSetting extends Model
         return [
             'hari_libur' => 'array',
             'parameter_generate' => 'array',
+            'margin_default' => 'float',
             'ppn_persen' => 'integer',
             'ppn_tarif' => 'integer',
             'ppn_faktor_num' => 'integer',

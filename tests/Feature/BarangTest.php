@@ -23,8 +23,8 @@ class BarangTest extends TestCase
     public function test_daftar_barang(): void
     {
         $this->authUser();
-        Barang::create(['tipe_item' => 'barang', 'kode_barang' => 'B-1', 'nama' => 'Oli', 'sn_atau_non_sn' => 'NON_SN', 'harga_jual' => 50000]);
-        $this->get(route('barang.index'))->assertOk()->assertSee('Oli');
+        Barang::create(['tipe_item' => 'barang', 'kode_barang' => 'B-1', 'nama' => 'Oli', 'sn_atau_non_sn' => 'NON_SN', 'harga_jual' => 50000, 'margin_override' => 5.6]);
+        $this->get(route('barang.index'))->assertOk()->assertSee('Oli')->assertSee('Margin')->assertSee('5,6%');
     }
 
     public function test_kode_barang_unik_ditolak(): void

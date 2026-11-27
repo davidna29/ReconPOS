@@ -44,8 +44,9 @@ class BarangController extends Controller
         $merks = Barang::where('tipe_item', 'barang')
             ->whereNotNull('merk')->where('merk', '<>', '')
             ->distinct()->orderBy('merk')->pluck('merk');
+        $marginDefault = round((float) TokoSetting::utama()->margin_default, 2);
 
-        return view('barang.index', compact('barangs', 'kategoris', 'merks'));
+        return view('barang.index', compact('barangs', 'kategoris', 'merks', 'marginDefault'));
     }
 
     public function create()
@@ -82,7 +83,7 @@ class BarangController extends Controller
             'ukuran_ban' => self::normalisasiTeks($data['ukuran_ban'] ?? null),
             'satuan' => $data['satuan'] ?? 'pcs',
             'sn_atau_non_sn' => $data['sn_atau_non_sn'],
-            'margin_override' => ($data['margin_override'] ?? null) !== '' && ($data['margin_override'] ?? null) !== null ? (int) $data['margin_override'] : null,
+            'margin_override' => ($data['margin_override'] ?? null) !== '' && ($data['margin_override'] ?? null) !== null ? round((float) $data['margin_override'], 2) : null,
             'mode_harga_jual' => $data['mode_harga_jual'],
             'harga_jual' => (int) ($data['harga_jual'] ?? 0),
             'lokasi_rak' => $data['lokasi_rak'] ?? null,
@@ -138,7 +139,7 @@ class BarangController extends Controller
             'satuan' => $data['satuan'] ?? 'pcs',
             'lokasi_rak' => $data['lokasi_rak'] ?? null,
             'status' => $data['status'],
-            'margin_override' => ($data['margin_override'] ?? null) !== '' && ($data['margin_override'] ?? null) !== null ? (int) $data['margin_override'] : null,
+            'margin_override' => ($data['margin_override'] ?? null) !== '' && ($data['margin_override'] ?? null) !== null ? round((float) $data['margin_override'], 2) : null,
             'mode_harga_jual' => $data['mode_harga_jual'],
         ]);
 
@@ -331,7 +332,7 @@ class BarangController extends Controller
             'ukuran_ban' => ['nullable', 'string', 'max:50'],
             'satuan' => ['nullable', 'string', 'max:20'],
             'sn_atau_non_sn' => ['required', 'in:SN,NON_SN'],
-            'margin_override' => ['nullable', 'integer', 'min:0', 'max:1000'],
+            'margin_override' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'mode_harga_jual' => ['required', 'in:otomatis,manual_terkunci'],
             'harga_jual' => ['nullable', 'integer', 'min:0'],
             'lokasi_rak' => ['nullable', 'string', 'max:80'],

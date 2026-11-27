@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Publik;
 
 use App\Models\Barang;
 use App\Models\KategoriBarang;
+use App\Models\TokoSetting;
 use Illuminate\Http\Request;
 
 /**
@@ -35,8 +36,9 @@ class BarangController extends Controller
         $merks = Barang::where('tipe_item', 'barang')
             ->whereNotNull('merk')->where('merk', '<>', '')
             ->distinct()->orderBy('merk')->pluck('merk');
+        $marginDefault = round((float) TokoSetting::utama()->margin_default, 2);
 
-        return view('barang.index', compact('barangs', 'kategoris', 'merks') + ['publik' => true]);
+        return view('barang.index', compact('barangs', 'kategoris', 'merks', 'marginDefault') + ['publik' => true]);
     }
 
     public function show(Barang $barang)

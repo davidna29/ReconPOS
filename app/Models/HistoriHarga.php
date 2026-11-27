@@ -17,6 +17,7 @@ class HistoriHarga extends Model
     {
         return [
             'tanggal_berlaku' => 'datetime',
+            'margin_dipakai' => 'float',
         ];
     }
 

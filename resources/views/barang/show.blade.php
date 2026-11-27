@@ -37,7 +37,7 @@
                 <div><span class="text-label-caps font-bold text-secondary">Ukuran Ban</span><div class="mono text-body-md">{{ $barang->ukuran_ban ?? '-' }}</div></div>
                 <div><span class="text-label-caps font-bold text-secondary">Harga Beli Terakhir</span><div class="text-body-md">{{ rupiah($barang->harga_beli_terakhir) }}</div></div>
                 <div><span class="text-label-caps font-bold text-secondary">Harga Jual</span><div class="text-body-md font-semibold text-primary">{{ rupiah($barang->harga_jual) }}</div></div>
-                <div><span class="text-label-caps font-bold text-secondary">Margin</span><div class="text-body-md">{{ $barang->margin_override !== null ? $barang->margin_override . '% (override)' : 'Global' }}</div></div>
+                <div><span class="text-label-caps font-bold text-secondary">Margin</span><div class="text-body-md">{{ $barang->margin_override !== null ? rtrim(rtrim(number_format((float) $barang->margin_override, 2, ',', '.'), '0'), ',') . '% (override)' : 'Global' }}</div></div>
                 <div><span class="text-label-caps font-bold text-secondary">Mode Harga</span><div class="text-body-md">{{ $barang->mode_harga_jual === 'otomatis' ? 'Hitung Ulang Otomatis' : 'Kunci Manual' }}</div></div>
                 <div><span class="text-label-caps font-bold text-secondary">Stok Saat Ini</span>
                     <div class="text-body-md {{ $barang->stock <= 0 ? 'font-bold text-danger-red' : '' }}">{{ $barang->stock }} {{ $barang->satuan }}</div>
@@ -92,7 +92,7 @@
                             <tr>
                                 <td>{{ $h->tanggal_berlaku->format('d/m/Y') }}</td>
                                 <td class="mono text-right">{{ uang($h->harga_beli) }}</td>
-                                <td class="text-right">{{ $h->margin_dipakai }}%</td>
+                                <td class="text-right">{{ rtrim(rtrim(number_format((float) $h->margin_dipakai, 2, ',', '.'), '0'), ',') }}%</td>
                                 <td class="mono text-right">{{ uang($h->harga_jual_efektif) }}</td>
                             </tr>
                         @empty
