@@ -160,22 +160,35 @@ run_remote "$DEPLOY_PHP artisan app:sambung-public --docroot='$DOCROOT'"
 # Composer WAJIB dijalankan dgn binari PHP yg sama (default php server = 8.2,
 # tak cocok dgn platform lock) — cari binernya dulu, gagalkan jelas bila tak ada.
 log "--- composer install ---"
-run_remote 'if command -v composer >/dev/null 2>&1; then CB=$(command -v composer); elif [ -f composer.phar ]; then CB=composer.phar; else echo BUTUH-COMPOSER-MANUAL; exit 1; fi; '"$DEPLOY_PHP"' $CB install --no-dev --optimize-autoloader'
+COMPOSER_INSTALL="if command -v composer >/dev/null 2>&1; then CB=\$(command -v composer); elif [ -f composer.phar ]; then CB=composer.phar; else echo BUTUH-COMPOSER-MANUAL; exit 1; fi; $DEPLOY_PHP \$CB install --no-dev --optimize-autoloader --no-interaction"
 
-# 9a. Sanity boot SEBELUM migrate/cache. Insiden 2026-11-27: installed.json di
-# server masih memuat paket dev (laravel/pail) sementara autoload --no-dev tidak
-# memuatnya → SEMUA artisan fatal "PailServiceProvider not found"; migrate,
-# cache, dan `artisan up` ikut gagal → situs 500. Bila terdeteksi, sinkronkan
-# vendor sekali lagi (composer menulis ulang installed.json tanpa paket dev).
+# 9. Pulihkan vendor bila artisan tidak bisa boot. Akar masalah yang pernah terjadi
+# (2026-11-27 & ulang): vendor/composer/installed.json di server masih memuat paket
+# dev (laravel/pail) sementara autoload --no-dev tidak memuatnya → semua artisan
+# fatal "PailServiceProvider not found". Composer pun ikut gagal di post-autoload-dump
+# sehingga deploy berhenti SEBELUM migrate/up (situs 500). Fungsi ini membersihkan
+# cache + sisa paket dev lalu meng-install ulang tanpa dev.
+pulihkan_vendor() {
+  log "PERINGATAN: artisan gagal boot — bersihkan cache + sisa paket dev, install ulang"
+  run_remote "rm -f bootstrap/cache/*.php" || true
+  run_remote "rm -rf vendor/laravel/pail vendor/laravel/pao vendor/laravel/pint vendor/laravel/agent-detector vendor/nunomaduro/collision vendor/pestphp vendor/phpunit vendor/mockery vendor/fakerphp vendor/filp vendor/hamcrest vendor/sebastian vendor/phar-io vendor/theseer vendor/staabm vendor/myclabs" || true
+  run_remote "$COMPOSER_INSTALL" || true
+  run_remote "rm -f bootstrap/cache/*.php && $DEPLOY_PHP artisan package:discover" || true
+}
+
+if ! run_remote "$COMPOSER_INSTALL"; then
+  pulihkan_vendor
+fi
+
 if ! run_remote "$DEPLOY_PHP artisan --version >/dev/null 2>&1"; then
-  log "PERINGATAN: artisan gagal boot setelah composer — sinkronkan vendor dev sekali"
-  run_remote "rm -f bootstrap/cache/*.php && if command -v composer >/dev/null 2>&1; then CB=\$(command -v composer); elif [ -f composer.phar ]; then CB=composer.phar; else exit 1; fi; $DEPLOY_PHP \$CB install --no-dev --optimize-autoloader --no-interaction" || true
+  pulihkan_vendor
   if ! run_remote "$DEPLOY_PHP artisan --version >/dev/null 2>&1"; then
-    log "GAGAL: artisan tetap tidak bisa boot — paket dev basi di vendor/ server. Hapus manual lalu deploy ulang."
+    log "GAGAL: artisan tetap tidak bisa boot — periksa paket dev basi di vendor/ server."
     exit 1
   fi
   log "artisan pulih setelah install ulang."
 fi
+
 log "--- migrate --force ---"
 run_remote "$DEPLOY_PHP artisan migrate --force"
 log "--- izin + cache ---"

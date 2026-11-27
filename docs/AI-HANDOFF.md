@@ -144,8 +144,10 @@ Webapp **Laravel (PHP + MySQL-ready)** untuk toko/bengkel: mencatat pembelian (s
   (`laravel/pail`) di `vendor/composer/installed.json` padahal autoload `--no-dev` tidak memuatnya → semua
   artisan fatal `PailServiceProvider not found` (migrate/cache/up ikut gagal, situs 500). Fix manual: `rm -f
   bootstrap/cache/*.php` + `composer install --no-dev --optimize-autoloader` (menulis ulang installed.json),
-  lalu cache + `up`. `scripts/deploy.sh` kini punya **guard 9a**: cek `artisan --version` setelah composer dan
-  otomatis install ulang sekali bila gagal.
+  lalu cache + `up`. `scripts/deploy.sh` kini: (a) composer dijalankan `--no-interaction`; (b) bila composer
+  gagal ATAU `artisan --version` gagal, `pulihkan_vendor()` membersihkan cache + menghapus sisa paket dev di
+  vendor (`laravel/pail|pao|pint`, phpunit, dll) lalu install ulang — sehingga deploy tidak berhenti sebelum
+  `migrate`/`up`.
 - **Margin desimal (2026-11-27):** `toko_settings.margin_default`, `barang.margin_override`, `histori_harga.margin_dipakai`
   kini `decimal(6,2)` + cast `float`; `HargaService::hitungHargaJual(int, float)` memakai `round()` ke rupiah.
   Input memakai TITIK (5.6) dengan `step=0.01`; tampilan memakai koma (5,6%). Daftar barang punya kolom Margin
