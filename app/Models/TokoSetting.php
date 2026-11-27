@@ -10,7 +10,8 @@ class TokoSetting extends Model
 
     protected $fillable = [
         'nama_toko', 'alamat', 'telepon', 'npwp', 'logo',
-        'margin_default', 'ppn_persen', 'jam_buka', 'jam_tutup', 'hari_libur',
+        'margin_default', 'ppn_persen', 'ppn_tarif', 'ppn_faktor_num', 'ppn_faktor_den',
+        'jam_buka', 'jam_tutup', 'hari_libur',
         'ambang_stok_menipis', 'parameter_generate', 'template_version',
         'publik_pin_enabled', 'publik_pin_hash',
     ];
@@ -21,6 +22,9 @@ class TokoSetting extends Model
             'hari_libur' => 'array',
             'parameter_generate' => 'array',
             'ppn_persen' => 'integer',
+            'ppn_tarif' => 'integer',
+            'ppn_faktor_num' => 'integer',
+            'ppn_faktor_den' => 'integer',
             'publik_pin_enabled' => 'boolean',
         ];
     }

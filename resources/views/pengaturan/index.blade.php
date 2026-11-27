@@ -60,6 +60,21 @@
                     <input type="number" name="ppn_persen" min="0" max="100" value="{{ $settings->ppn_persen ?? 11 }}" class="input">
                     <span class="hint">Tarif utk hitung PPN otomatis = round((Subtotal − Diskon) × tarif). Berlaku untuk pembelian baru (form centang otomatis & import Excel yang PPN-nya kosong semua); invoice lama tidak diubah ulang.</span>
                 </div>
+                <div class="mt-3 grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="label">PPN Keluaran — Tarif (%)</label>
+                        <input type="number" name="ppn_tarif" min="0" max="100" value="{{ $settings->ppn_tarif ?? 12 }}" class="input">
+                    </div>
+                    <div>
+                        <label class="label">DPP Nilai Lain — Pembilang</label>
+                        <input type="number" name="ppn_faktor_num" min="1" max="100" value="{{ $settings->ppn_faktor_num ?? 11 }}" class="input">
+                    </div>
+                    <div>
+                        <label class="label">DPP Nilai Lain — Penyebut</label>
+                        <input type="number" name="ppn_faktor_den" min="1" max="100" value="{{ $settings->ppn_faktor_den ?? 12 }}" class="input">
+                    </div>
+                </div>
+                <span class="hint">Dipakai menu PPN/e-Faktur retail: PPN = tarif% × (DPP × pembilang/penyebut). Default 12% dengan DPP nilai lain 11/12 (efektif 11%). Ubah bila aturan pajak berubah.</span>
             </div>
 
             <!-- Jam & Hari Operasional -->

@@ -12,6 +12,7 @@ use App\Http\Controllers\PembelianController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\PenjualanController;
 use App\Http\Controllers\Pph21Controller;
+use App\Http\Controllers\PpnController;
 use App\Http\Controllers\Publik\BarangController as PublikBarangController;
 use App\Http\Controllers\Publik\BebanHutangController as PublikBebanHutangController;
 use App\Http\Controllers\Publik\DashboardController as PublikDashboardController;
@@ -166,6 +167,17 @@ Route::middleware('auth')->group(function () {
     Route::post('/pph21/{periode}/export', [Pph21Controller::class, 'export'])->name('pph21.export');
     Route::patch('/pph21/item/{item}', [Pph21Controller::class, 'updateItem'])->name('pph21.item.update');
     Route::delete('/pph21/item/{item}', [Pph21Controller::class, 'destroyItem'])->name('pph21.item.destroy');
+
+    // ---- PPN (SPT Masa PPN + e-Faktur retail) ----
+    Route::get('/ppn', [PpnController::class, 'index'])->name('ppn.index');
+    Route::post('/ppn', [PpnController::class, 'store'])->name('ppn.store');
+    Route::get('/ppn/{ppnMasa}', [PpnController::class, 'show'])->name('ppn.show');
+    Route::put('/ppn/{ppnMasa}', [PpnController::class, 'update'])->name('ppn.update');
+    Route::delete('/ppn/{ppnMasa}', [PpnController::class, 'destroy'])->name('ppn.destroy');
+    Route::post('/ppn/{ppnMasa}/masukan/import', [PpnController::class, 'importMasukan'])->name('ppn.masukan.import');
+    Route::delete('/ppn/{ppnMasa}/masukan/{masukan}', [PpnController::class, 'destroyMasukan'])->name('ppn.masukan.destroy');
+    Route::post('/ppn/{ppnMasa}/export', [PpnController::class, 'export'])->name('ppn.export');
+    Route::get('/ppn/{ppnMasa}/pdf', [PpnController::class, 'pdf'])->name('ppn.pdf');
 
     // ---- Backup & Restore (database) ----
     Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');

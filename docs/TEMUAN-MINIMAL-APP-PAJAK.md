@@ -189,3 +189,9 @@ dan datanya menjadi bahan jurnal di Tier 2.
 4. **PPh Badan** dihitung internal atau konsultan? (menentukan kedalaman Tier 3)
 5. Butuh **multi-cabang** dengan NPWP terpisah, atau satu NPWP (seperti sekarang)?
 6. Prioritas: mulai Tier 1 (pajak langsung terasa) atau Tier 2 (pembukuan) dulu?
+
+## 9. Status Implementasi
+
+- **2026-10-11 — PPN Tier 1 (butir 1) SELESAI:** PPN keluaran dihitung dari penjualan (DPP/DPN/PPN), PPN masukan diimpor dari ekspor Coretax, rekap SPT masa (keluaran − masukan − kompensasi = KB/LB), status bayar (NTPN) & lapor, export Excel Induk + XML retail I.A.5 identik template CV, rekap PDF, riwayat/hapus file, backup mencakup 2 tabel PPN.
+  - Belum: arsip NSFP/faktur pajak, CSV e-Faktur (digantikan XML retail), I.A.9 (07/08) & I.B (NoVAT), per-nota/per-pembeli NPWP.
+- **Masih terbuka:** butir 2 (NPWP pihak lawan/status PKP di master), PPh 23/4(2), PPh 21 Desember + bukti potong, kalender/arsip lapor, beban operasional, audit trail, Tier 2 (COA/jurnal/ledger), Tier 3.

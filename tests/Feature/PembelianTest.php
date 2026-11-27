@@ -608,12 +608,13 @@ class PembelianTest extends TestCase
         $s = $this->supplier();
 
         // ppn > 0 → baris PPN tampil (show: 1x; print: baris + footer = 2x)
+        // Catatan: hitung markup baris detail, bukan seluruh halaman (sidebar kini punya menu "PPN").
         $invP = app(PembelianService::class)->simpan([
             'supplier_id' => $s->id, 'tanggal_transaksi' => now()->format('Y-m-d H:i'),
             'jenis' => 'hutang', 'bayar_atau_dp' => 0, 'ppn' => 75000,
             'items' => [['barang_id' => $b->id, 'harga_beli' => 50000, 'qty' => 2, 'diskon_item' => 0]],
         ]);
-        $this->assertSame(1, substr_count($this->get(route('pembelian.show', $invP))->getContent(), 'PPN'));
+        $this->assertSame(1, substr_count($this->get(route('pembelian.show', $invP))->getContent(), '<span>PPN</span>'));
         $this->assertSame(2, substr_count($this->get(route('pembelian.print', $invP))->getContent(), 'PPN'));
 
         // ppn = 0 → PPN disembunyikan (show: 0x; print hanya footer = 1x)
@@ -622,7 +623,7 @@ class PembelianTest extends TestCase
             'jenis' => 'cash', 'bayar_atau_dp' => 100000, 'ppn' => 0,
             'items' => [['barang_id' => $b->id, 'harga_beli' => 50000, 'qty' => 2, 'diskon_item' => 0]],
         ]);
-        $this->assertSame(0, substr_count($this->get(route('pembelian.show', $invZ))->getContent(), 'PPN'));
+        $this->assertSame(0, substr_count($this->get(route('pembelian.show', $invZ))->getContent(), '<span>PPN</span>'));
         $this->assertSame(1, substr_count($this->get(route('pembelian.print', $invZ))->getContent(), 'PPN'));
     }
 

@@ -45,6 +45,8 @@ class BackupService
         'karyawans',
         'pph21_periodes',
         'pph21_items',
+        'ppn_masas',
+        'ppn_masukans',
     ];
 
     /** Tabel transient yang dibersihkan pasca-restore (bukan bagian backup). */

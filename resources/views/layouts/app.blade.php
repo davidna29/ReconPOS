@@ -130,6 +130,14 @@
             @endif
             @if (! $publik)
             <li>
+                <a class="nav-link {{ request()->routeIs('ppn.*') ? 'nav-link-active' : '' }}" href="{{ route('ppn.index') }}" title="PPN / SPT Masa" @if (request()->routeIs('ppn.*')) aria-current="page" @endif>
+                    <span class="material-symbols-outlined" aria-hidden="true">percent</span>
+                    <span class="nav-label">PPN</span>
+                </a>
+            </li>
+            @endif
+            @if (! $publik)
+            <li>
                 <a class="nav-link {{ request()->routeIs('pengaturan.*') ? 'nav-link-active' : '' }}" href="{{ route('pengaturan.index') }}" title="Pengaturan" @if (request()->routeIs('pengaturan.*')) aria-current="page" @endif>
                     <span class="material-symbols-outlined" aria-hidden="true">settings</span>
                     <span class="nav-label">Pengaturan</span>
