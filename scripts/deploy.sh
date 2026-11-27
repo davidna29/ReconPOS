@@ -161,6 +161,21 @@ run_remote "$DEPLOY_PHP artisan app:sambung-public --docroot='$DOCROOT'"
 # tak cocok dgn platform lock) — cari binernya dulu, gagalkan jelas bila tak ada.
 log "--- composer install ---"
 run_remote 'if command -v composer >/dev/null 2>&1; then CB=$(command -v composer); elif [ -f composer.phar ]; then CB=composer.phar; else echo BUTUH-COMPOSER-MANUAL; exit 1; fi; '"$DEPLOY_PHP"' $CB install --no-dev --optimize-autoloader'
+
+# 9a. Sanity boot SEBELUM migrate/cache. Insiden 2026-11-27: installed.json di
+# server masih memuat paket dev (laravel/pail) sementara autoload --no-dev tidak
+# memuatnya → SEMUA artisan fatal "PailServiceProvider not found"; migrate,
+# cache, dan `artisan up` ikut gagal → situs 500. Bila terdeteksi, sinkronkan
+# vendor sekali lagi (composer menulis ulang installed.json tanpa paket dev).
+if ! run_remote "$DEPLOY_PHP artisan --version >/dev/null 2>&1"; then
+  log "PERINGATAN: artisan gagal boot setelah composer — sinkronkan vendor dev sekali"
+  run_remote "rm -f bootstrap/cache/*.php && if command -v composer >/dev/null 2>&1; then CB=\$(command -v composer); elif [ -f composer.phar ]; then CB=composer.phar; else exit 1; fi; $DEPLOY_PHP \$CB install --no-dev --optimize-autoloader --no-interaction" || true
+  if ! run_remote "$DEPLOY_PHP artisan --version >/dev/null 2>&1"; then
+    log "GAGAL: artisan tetap tidak bisa boot — paket dev basi di vendor/ server. Hapus manual lalu deploy ulang."
+    exit 1
+  fi
+  log "artisan pulih setelah install ulang."
+fi
 log "--- migrate --force ---"
 run_remote "$DEPLOY_PHP artisan migrate --force"
 log "--- izin + cache ---"
