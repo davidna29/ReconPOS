@@ -89,6 +89,8 @@ class PpnController extends Controller
             'tanggal_lapor' => ['nullable', 'date'],
             'status' => ['nullable', 'in:draft,final'],
             'catatan' => ['nullable', 'string', 'max:1000'],
+            'bukti_terima_url' => ['nullable', 'url', 'max:1000'],
+            'bukti_bayar_url' => ['nullable', 'url', 'max:1000'],
         ]);
 
         $ppnMasa->update([
@@ -102,6 +104,8 @@ class PpnController extends Controller
             'tanggal_lapor' => $data['tanggal_lapor'] ?? null,
             'status' => $data['status'] ?? 'draft',
             'catatan' => $data['catatan'] ?? null,
+            'bukti_terima_url' => $data['bukti_terima_url'] ?? null,
+            'bukti_bayar_url' => $data['bukti_bayar_url'] ?? null,
         ]);
 
         $this->hitungan->hitungUlang($ppnMasa);

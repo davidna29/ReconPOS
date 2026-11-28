@@ -383,4 +383,68 @@ class Pph21Test extends TestCase
         // Data gaji periode tetap utuh — bisa tarik ulang.
         $this->assertSame(2, $periode->items()->count());
     }
+
+    // ---- Dokumen: bukti terima Coretax, bukti bayar, NTPN, tanggal ----
+
+    public function test_simpan_dokumen_dan_status_pembayaran(): void
+    {
+        $this->authUser();
+        $periode = $this->siapkanPeriodeDenganGaji();
+
+        $this->patch(route('pph21.dokumen.update', $periode), [
+            'bukti_terima_url' => 'https://drive.google.com/file/d/contoh-terima/view',
+            'bukti_bayar_url' => 'https://drive.google.com/file/d/contoh-bayar/view',
+            'ntpn' => '1234567890ABCDEF',
+            'tanggal_bayar' => '2024-11-10',
+            'tanggal_lapor' => '2024-11-30',
+        ])->assertRedirect();
+
+        $periode->refresh();
+        $this->assertSame('https://drive.google.com/file/d/contoh-terima/view', $periode->bukti_terima_url);
+        $this->assertSame('https://drive.google.com/file/d/contoh-bayar/view', $periode->bukti_bayar_url);
+        $this->assertSame('sudah', $periode->statusBayar());
+        $this->assertSame('sudah', $periode->statusLapor());
+
+        $this->get(route('pph21.index'))->assertOk()->assertSee('Terima')->assertSee('Bayar');
+    }
+
+    public function test_dokumen_menolak_link_bukan_url(): void
+    {
+        $this->authUser();
+        $periode = $this->siapkanPeriodeDenganGaji();
+
+        $this->patch(route('pph21.dokumen.update', $periode), [
+            'bukti_terima_url' => 'bukan-url',
+        ])->assertSessionHasErrors('bukti_terima_url');
+
+        $this->assertNull($periode->fresh()->bukti_terima_url);
+    }
+
+    public function test_dokumen_tidak_bocor_ke_export(): void
+    {
+        $periode = $this->siapkanPeriodeDenganGaji();
+        $periode->update([
+            'bukti_terima_url' => 'https://drive.google.com/RAHASIA-TERIMA',
+            'bukti_bayar_url' => 'https://drive.google.com/RAHASIA-BAYAR',
+        ]);
+
+        $svc = app(Pph21ExportService::class);
+        $xml = $svc->bangunXml($periode->fresh());
+        $this->assertStringNotContainsString('RAHASIA-TERIMA', $xml);
+        $this->assertStringNotContainsString('RAHASIA-BAYAR', $xml);
+        $this->assertStringNotContainsStringIgnoringCase('drive.google', $xml);
+
+        $spreadsheet = $svc->bangunSpreadsheet($periode->fresh());
+        $ditemukan = [];
+        foreach ($spreadsheet->getSheetNames() as $nama) {
+            foreach ($spreadsheet->getSheetByName($nama)->toArray(null, true, true, true) as $row) {
+                foreach ($row as $v) {
+                    if (is_string($v) && str_contains($v, 'RAHASIA')) {
+                        $ditemukan[] = $nama;
+                    }
+                }
+            }
+        }
+        $this->assertSame([], $ditemukan);
+    }
 }

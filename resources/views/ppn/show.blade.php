@@ -106,6 +106,24 @@
                     </select>
                 </div>
                 <div class="md:col-span-2">
+                    <label class="label">Bukti Tanda Terima Coretax (link)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="url" name="bukti_terima_url" maxlength="1000" value="{{ old('bukti_terima_url', $masa->bukti_terima_url) }}" placeholder="https://drive.google.com/..." class="input">
+                        @if ($masa->bukti_terima_url)
+                            <a href="{{ $masa->bukti_terima_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm shrink-0">Buka</a>
+                        @endif
+                    </div>
+                </div>
+                <div class="md:col-span-2">
+                    <label class="label">Bukti Bayar (link)</label>
+                    <div class="flex items-center gap-2">
+                        <input type="url" name="bukti_bayar_url" maxlength="1000" value="{{ old('bukti_bayar_url', $masa->bukti_bayar_url) }}" placeholder="https://drive.google.com/..." class="input">
+                        @if ($masa->bukti_bayar_url)
+                            <a href="{{ $masa->bukti_bayar_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm shrink-0">Buka</a>
+                        @endif
+                    </div>
+                </div>
+                <div class="md:col-span-2">
                     <label class="label">Catatan</label>
                     <textarea name="catatan" rows="2" class="input">{{ old('catatan', $masa->catatan) }}</textarea>
                 </div>

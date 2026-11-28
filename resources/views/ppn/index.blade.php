@@ -88,6 +88,7 @@
                         <th>Faktur</th>
                         <th>Bayar</th>
                         <th>Lapor</th>
+                        <th>Bukti</th>
                         <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -104,6 +105,19 @@
                             <td>{{ $m->masukan_count }}</td>
                             <td><span class="badge {{ $m->statusBayar() === 'sudah' ? 'badge-green' : 'badge-slate' }}">{{ $m->statusBayar() }}</span></td>
                             <td><span class="badge {{ $m->statusLapor() === 'sudah' ? 'badge-green' : 'badge-slate' }}">{{ $m->statusLapor() }}</span></td>
+                            <td>
+                                <span class="flex flex-wrap gap-1">
+                                    @if ($m->bukti_terima_url)
+                                        <a href="{{ $m->bukti_terima_url }}" target="_blank" rel="noopener" class="badge badge-green" title="Bukti tanda terima Coretax">Terima</a>
+                                    @endif
+                                    @if ($m->bukti_bayar_url)
+                                        <a href="{{ $m->bukti_bayar_url }}" target="_blank" rel="noopener" class="badge badge-blue" title="Bukti bayar">Bayar</a>
+                                    @endif
+                                    @if (! $m->bukti_terima_url && ! $m->bukti_bayar_url)
+                                        <span class="text-secondary">—</span>
+                                    @endif
+                                </span>
+                            </td>
                             <td class="text-right">
                                 <a href="{{ route('ppn.show', $m) }}" class="btn btn-primary btn-sm">Kelola</a>
                                 <form method="POST" action="{{ route('ppn.destroy', $m) }}" class="inline" data-confirm="Hapus masa {{ $m->label() }} beserta faktur masukannya?">
@@ -117,7 +131,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="text-center text-secondary">Belum ada masa PPN — buat masa bulan berjalan dulu.</td>
+                            <td colspan="9" class="text-center text-secondary">Belum ada masa PPN — buat masa bulan berjalan dulu.</td>
                         </tr>
                     @endforelse
                 </tbody>

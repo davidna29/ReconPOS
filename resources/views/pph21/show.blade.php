@@ -42,6 +42,52 @@
         </x-collapse>
     </div>
 
+    <div class="card animate-rise p-3 md:p-4 min-w-0 mt-4" style="--rise-delay:.09s">
+        <h3 class="mb-3 flex items-center gap-2 text-headline-sm text-on-surface">
+            <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+            Dokumen & Pembayaran
+        </h3>
+        <form method="POST" action="{{ route('pph21.dokumen.update', $periode) }}" class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            @csrf
+            @method('PATCH')
+            <div class="md:col-span-2">
+                <label class="label">Bukti Tanda Terima Coretax (link)</label>
+                <div class="flex items-center gap-2">
+                    <input type="url" name="bukti_terima_url" maxlength="1000" value="{{ old('bukti_terima_url', $periode->bukti_terima_url) }}" placeholder="https://drive.google.com/..." class="input">
+                    @if ($periode->bukti_terima_url)
+                        <a href="{{ $periode->bukti_terima_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm shrink-0">Buka</a>
+                    @endif
+                </div>
+            </div>
+            <div class="md:col-span-2">
+                <label class="label">Bukti Bayar (link)</label>
+                <div class="flex items-center gap-2">
+                    <input type="url" name="bukti_bayar_url" maxlength="1000" value="{{ old('bukti_bayar_url', $periode->bukti_bayar_url) }}" placeholder="https://drive.google.com/..." class="input">
+                    @if ($periode->bukti_bayar_url)
+                        <a href="{{ $periode->bukti_bayar_url }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm shrink-0">Buka</a>
+                    @endif
+                </div>
+            </div>
+            <div>
+                <label class="label">NTPN</label>
+                <input type="text" name="ntpn" maxlength="30" value="{{ old('ntpn', $periode->ntpn) }}" class="input mono">
+            </div>
+            <div>
+                <label class="label">Tanggal bayar</label>
+                <input type="date" name="tanggal_bayar" value="{{ old('tanggal_bayar', $periode->tanggal_bayar?->format('Y-m-d')) }}" class="input">
+            </div>
+            <div>
+                <label class="label">Tanggal lapor</label>
+                <input type="date" name="tanggal_lapor" value="{{ old('tanggal_lapor', $periode->tanggal_lapor?->format('Y-m-d')) }}" class="input">
+            </div>
+            <div class="md:col-span-2">
+                <button class="btn btn-primary shadow-sm">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span> Simpan Dokumen & Status
+                </button>
+            </div>
+        </form>
+    </div>
+
     <div class="card animate-rise overflow-hidden min-w-0 mt-4" style="--rise-delay:.12s">
         <div class="overflow-x-auto min-w-0 max-w-full">
             <table class="tbl tbl-cards">

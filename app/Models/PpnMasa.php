@@ -17,6 +17,7 @@ class PpnMasa extends Model
         'ppn_masukan', 'kurang_lebih',
         'tanggal_penjualan', 'serial_no', 'info',
         'status', 'ntpn', 'tanggal_bayar', 'tanggal_lapor', 'catatan',
+        'bukti_terima_url', 'bukti_bayar_url',
     ];
 
     protected function casts(): array

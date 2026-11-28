@@ -442,4 +442,63 @@ class PpnTest extends TestCase
 
         $this->assertSame(110000, $masa->fresh()->ppn_masukan);
     }
+
+    // ---- Bukti dokumen (tanda terima Coretax & bukti bayar) ----
+
+    public function test_simpan_bukti_dokumen_ppn(): void
+    {
+        $this->authUser();
+        $masa = $this->masaDenganMasukan();
+
+        $this->put(route('ppn.update', $masa), [
+            'kompensasi_awal' => 0,
+            'bukti_terima_url' => 'https://drive.google.com/file/d/terima-ppn/view',
+            'bukti_bayar_url' => 'https://drive.google.com/file/d/bayar-ppn/view',
+            'status' => 'draft',
+        ])->assertRedirect();
+
+        $masa->refresh();
+        $this->assertSame('https://drive.google.com/file/d/terima-ppn/view', $masa->bukti_terima_url);
+        $this->assertSame('https://drive.google.com/file/d/bayar-ppn/view', $masa->bukti_bayar_url);
+        $this->get(route('ppn.index'))->assertOk()->assertSee('Terima')->assertSee('Bayar');
+    }
+
+    public function test_bukti_ppn_menolak_link_bukan_url(): void
+    {
+        $this->authUser();
+        $masa = $this->masaDenganMasukan();
+
+        $this->put(route('ppn.update', $masa), [
+            'bukti_bayar_url' => 'bukan-url',
+        ])->assertSessionHasErrors('bukti_bayar_url');
+
+        $this->assertNull($masa->fresh()->bukti_bayar_url);
+    }
+
+    public function test_bukti_ppn_tidak_bocor_ke_export(): void
+    {
+        $masa = $this->masaDenganMasukan();
+        $masa->update([
+            'bukti_terima_url' => 'https://drive.google.com/RAHASIA-TERIMA',
+            'bukti_bayar_url' => 'https://drive.google.com/RAHASIA-BAYAR',
+        ]);
+
+        $svc = app(PpnExportService::class);
+        $xml = $svc->bangunXml($masa->fresh());
+        $this->assertStringNotContainsString('RAHASIA', $xml);
+        $this->assertStringNotContainsStringIgnoringCase('drive.google', $xml);
+
+        $ditemukan = [];
+        foreach ($svc->bangunSpreadsheet($masa->fresh())->getSheetNames() as $nama) {
+            $sheet = $svc->bangunSpreadsheet($masa->fresh())->getSheetByName($nama);
+            foreach ($sheet->toArray(null, true, true, true) as $row) {
+                foreach ($row as $v) {
+                    if (is_string($v) && str_contains($v, 'RAHASIA')) {
+                        $ditemukan[] = $nama;
+                    }
+                }
+            }
+        }
+        $this->assertSame([], $ditemukan);
+    }
 }

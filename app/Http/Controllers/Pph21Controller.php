@@ -58,6 +58,28 @@ class Pph21Controller extends Controller
         return view('pph21.show', compact('periode'));
     }
 
+    /** Simpan bukti tanda terima Coretax, bukti bayar, NTPN & tanggal (link Google Drive). */
+    public function updateDokumen(Request $request, Pph21Periode $periode)
+    {
+        $data = $request->validate([
+            'bukti_terima_url' => ['nullable', 'url', 'max:1000'],
+            'bukti_bayar_url' => ['nullable', 'url', 'max:1000'],
+            'ntpn' => ['nullable', 'string', 'max:30'],
+            'tanggal_bayar' => ['nullable', 'date'],
+            'tanggal_lapor' => ['nullable', 'date'],
+        ]);
+
+        $periode->update([
+            'bukti_terima_url' => $data['bukti_terima_url'] ?? null,
+            'bukti_bayar_url' => $data['bukti_bayar_url'] ?? null,
+            'ntpn' => $data['ntpn'] ?? null,
+            'tanggal_bayar' => $data['tanggal_bayar'] ?? null,
+            'tanggal_lapor' => $data['tanggal_lapor'] ?? null,
+        ]);
+
+        return back()->with('success', 'Dokumen & status pembayaran periode '.$periode->label().' diperbarui.');
+    }
+
     public function destroyPeriode(Pph21Periode $periode)
     {
         $periode->delete();

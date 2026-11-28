@@ -86,6 +86,9 @@
                         <th>Tgl Potong</th>
                         <th>NPWP Pemotong</th>
                         <th>Jumlah Karyawan</th>
+                        <th>Bayar</th>
+                        <th>Lapor</th>
+                        <th>Bukti</th>
                         <th class="text-right">Aksi</th>
                     </tr>
                 </thead>
@@ -96,6 +99,21 @@
                             <td>{{ $p->tgl_pemotongan->format('Y-m-d') }}</td>
                             <td class="mono">{{ $p->npwp_pemotong }}</td>
                             <td>{{ $p->items_count }} orang</td>
+                            <td><span class="badge {{ $p->statusBayar() === 'sudah' ? 'badge-green' : 'badge-slate' }}">{{ $p->statusBayar() }}</span></td>
+                            <td><span class="badge {{ $p->statusLapor() === 'sudah' ? 'badge-green' : 'badge-slate' }}">{{ $p->statusLapor() }}</span></td>
+                            <td>
+                                <span class="flex flex-wrap gap-1">
+                                    @if ($p->bukti_terima_url)
+                                        <a href="{{ $p->bukti_terima_url }}" target="_blank" rel="noopener" class="badge badge-green" title="Bukti tanda terima Coretax">Terima</a>
+                                    @endif
+                                    @if ($p->bukti_bayar_url)
+                                        <a href="{{ $p->bukti_bayar_url }}" target="_blank" rel="noopener" class="badge badge-blue" title="Bukti bayar">Bayar</a>
+                                    @endif
+                                    @if (! $p->bukti_terima_url && ! $p->bukti_bayar_url)
+                                        <span class="text-secondary">—</span>
+                                    @endif
+                                </span>
+                            </td>
                             <td class="text-right">
                                 <a href="{{ route('pph21.show', $p) }}" class="btn btn-primary btn-sm">Kelola Gaji</a>
                                 <form method="POST" action="{{ route('pph21.periode.destroy', $p) }}" class="inline" data-confirm="Hapus periode {{ $p->label() }} beserta datanya?">
@@ -109,7 +127,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="text-center text-secondary">Belum ada periode — buat periode bulan berjalan dulu.</td>
+                            <td colspan="8" class="text-center text-secondary">Belum ada periode — buat periode bulan berjalan dulu.</td>
                         </tr>
                     @endforelse
                 </tbody>

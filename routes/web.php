@@ -161,6 +161,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/pph21', [Pph21Controller::class, 'index'])->name('pph21.index');
     Route::post('/pph21/periode', [Pph21Controller::class, 'storePeriode'])->name('pph21.periode.store');
     Route::get('/pph21/{periode}', [Pph21Controller::class, 'show'])->name('pph21.show');
+    Route::patch('/pph21/{periode}/dokumen', [Pph21Controller::class, 'updateDokumen'])->name('pph21.dokumen.update');
     Route::delete('/pph21/{periode}', [Pph21Controller::class, 'destroyPeriode'])->name('pph21.periode.destroy');
     Route::get('/pph21/{periode}/template-gaji/download', [Pph21Controller::class, 'downloadTemplateGaji'])->name('pph21.gaji.download');
     Route::post('/pph21/{periode}/template-gaji/import', [Pph21Controller::class, 'importGaji'])->name('pph21.gaji.import');
