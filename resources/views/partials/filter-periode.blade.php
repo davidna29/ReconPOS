@@ -34,23 +34,23 @@
     @if ($showSupplier ?? false)
         <div class="col-span-2 md:col-span-1">
             <label class="label mb-0.5 text-[11px] md:text-body-sm">Supplier</label>
-            <select name="supplier" class="input w-full md:w-48">
+            <x-combobox name="supplier" placeholder="Semua supplier — cari…" emptyText="Supplier tidak ditemukan" class="w-full md:w-56">
                 <option value="">Semua supplier</option>
                 @foreach (($suppliers ?? collect()) as $s)
                     <option value="{{ $s->id }}" @selected((string) request('supplier') === (string) $s->id)>{{ $s->nama }}</option>
                 @endforeach
-            </select>
+            </x-combobox>
         </div>
     @endif
     @if ($showCabang ?? false)
         <div class="col-span-2 md:col-span-1">
             <label class="label mb-0.5 text-[11px] md:text-body-sm">Cabang</label>
-            <select name="cabang" class="input w-full md:w-48">
+            <x-combobox name="cabang" placeholder="Semua cabang — cari…" emptyText="Cabang tidak ditemukan" class="w-full md:w-48">
                 <option value="">Semua cabang</option>
                 @foreach (($daftarCabang ?? collect()) as $cb)
                     <option value="{{ $cb }}" @selected((string) request('cabang') === (string) $cb)>{{ $cb }}</option>
                 @endforeach
-            </select>
+            </x-combobox>
         </div>
     @endif
     <div class="col-span-2 flex gap-2 md:col-span-1">

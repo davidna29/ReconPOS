@@ -44,14 +44,14 @@
             <span class="material-symbols-outlined text-[14px] md:text-[16px]" aria-hidden="true">price_change</span> Update Harga
         </a>
     ', 'filters' => '
-        <select name="merk" aria-label="Filter merk" class="input w-auto py-1.5 text-[13px] shadow-sm md:py-2 md:text-body-md" onchange="this.form.submit()">
+        <select name="merk" aria-label="Filter merk" data-combobox data-placeholder="Cari merk…" data-empty-text="Merk tidak ditemukan" class="input w-auto py-1.5 text-[13px] shadow-sm md:py-2 md:text-body-md" onchange="this.form.submit()">
             <option value="">Semua merk</option>
             ' . collect($merks ?? [])->map(fn ($m) => '<option value="' . e($m) . '"' . ((string) request('merk') === (string) $m ? ' selected' : '') . '>' . e($m) . '</option>')->implode('') . '
         </select>
     '])
     @else
     @include('partials.table-toolbar', ['filters' => '
-        <select name="merk" aria-label="Filter merk" class="input w-auto py-1.5 text-[13px] shadow-sm md:py-2 md:text-body-md" onchange="this.form.submit()">
+        <select name="merk" aria-label="Filter merk" data-combobox data-placeholder="Cari merk…" data-empty-text="Merk tidak ditemukan" class="input w-auto py-1.5 text-[13px] shadow-sm md:py-2 md:text-body-md" onchange="this.form.submit()">
             <option value="">Semua merk</option>
             ' . collect($merks ?? [])->map(fn ($m) => '<option value="' . e($m) . '"' . ((string) request('merk') === (string) $m ? ' selected' : '') . '>' . e($m) . '</option>')->implode('') . '
         </select>

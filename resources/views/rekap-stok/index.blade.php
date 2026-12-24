@@ -28,12 +28,12 @@
     <form method="GET" action="{{ $r('rekap-stok.index') }}" class="flex flex-wrap items-end gap-2">
         <div>
             <label class="label mb-0.5">Merk</label>
-            <select name="merk" class="input w-56">
+            <x-combobox name="merk" placeholder="Semua merk — cari…" emptyText="Merk tidak ditemukan" class="w-full md:w-56">
                 <option value="">Semua merk</option>
                 @foreach ($merks as $m)
                     <option value="{{ $m }}" @selected((string) request('merk') === (string) $m)>{{ $m }}</option>
                 @endforeach
-            </select>
+            </x-combobox>
         </div>
         <div>
             <label class="label mb-0.5">Cari</label>

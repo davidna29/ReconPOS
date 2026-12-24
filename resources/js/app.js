@@ -385,4 +385,293 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(() => { btn.classList.remove('is-loading'); btn.disabled = false; }, 10000);
         });
     });
+
+    // ============================
+    // COMBOBOX — select[data-combobox] jadi searchable dropdown (tanpa dependency)
+    // ============================
+    (function initCombobox() {
+        const MAX_RENDER = 100;
+        const esc = (str) => String(str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const norm = (str) => String(str).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        let listSeq = 0;
+
+        function highlight(label, q) {
+            const tokens = norm(q).split(/\s+/).filter(Boolean);
+            if (!tokens.length) return esc(label);
+            const lower = label.toLowerCase();
+            let idx = -1, len = 0;
+            tokens.forEach((t) => {
+                const i = lower.indexOf(t);
+                if (i !== -1 && (idx === -1 || i < idx)) { idx = i; len = t.length; }
+            });
+            if (idx === -1) return esc(label);
+            return esc(label.slice(0, idx)) + '<mark class="combo-mark">' + esc(label.slice(idx, idx + len)) + '</mark>' + esc(label.slice(idx + len));
+        }
+
+        document.querySelectorAll('select[data-combobox]').forEach((select) => {
+            if (select.dataset.comboboxReady === '1') return;
+            select.dataset.comboboxReady = '1';
+
+            const isRequired = select.hasAttribute('required');
+            const placeholder = select.dataset.placeholder || 'Cari…';
+            const emptyText = select.dataset.emptyText || 'Tidak ada hasil.';
+            const extraInputClass = select.dataset.inputClass || '';
+
+            const options = Array.from(select.options).map((o) => ({
+                value: o.value,
+                label: o.textContent.trim(),
+                disabled: o.disabled,
+            }));
+            const emptyOpt = options.find((o) => o.value === '');
+            const includeEmpty = !isRequired && !!emptyOpt;
+
+            // Wrapper (dari <x-combobox>; bila select polos, bungkus otomatis)
+            let wrap = select.closest('.combo-wrap');
+            if (!wrap) {
+                wrap = document.createElement('span');
+                wrap.className = 'combo-wrap';
+                select.classList.forEach((c) => { if (/^(w-|md:w-|min-w-|max-w-)/.test(c)) wrap.classList.add(c); });
+                select.parentNode.insertBefore(wrap, select);
+                wrap.appendChild(select);
+            }
+            wrap.classList.add('combo-enhanced');
+            select.classList.add('combo-native');
+            if (isRequired) {
+                // required dipindah ke input tampak (select hidden tak bisa difokus browser)
+                select.required = false;
+                select.dataset.requiredOriginal = '1';
+            }
+
+            const control = document.createElement('div');
+            control.className = 'combo-control';
+
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = ('input combo-input ' + extraInputClass).trim();
+            input.autocomplete = 'off';
+            input.spellcheck = false;
+            input.placeholder = placeholder;
+            input.setAttribute('role', 'combobox');
+            input.setAttribute('aria-autocomplete', 'list');
+            input.setAttribute('aria-expanded', 'false');
+            if (isRequired) { input.required = true; input.setAttribute('aria-required', 'true'); }
+            const ariaLabel = select.getAttribute('aria-label') || select.getAttribute('title');
+            if (ariaLabel) input.setAttribute('aria-label', ariaLabel);
+
+            const clearBtn = document.createElement('button');
+            clearBtn.type = 'button';
+            clearBtn.className = 'combo-clear hidden';
+            clearBtn.setAttribute('aria-label', 'Kosongkan pilihan');
+            clearBtn.title = 'Kosongkan';
+            clearBtn.innerHTML = '<span class="material-symbols-outlined text-[16px]" aria-hidden="true">close</span>';
+
+            const caret = document.createElement('span');
+            caret.className = 'combo-caret material-symbols-outlined';
+            caret.setAttribute('aria-hidden', 'true');
+            caret.textContent = 'expand_more';
+
+            control.append(input, clearBtn, caret);
+            wrap.appendChild(control);
+
+            const listId = 'combo-list-' + (++listSeq);
+            input.setAttribute('aria-controls', listId);
+            const list = document.createElement('div');
+            list.id = listId;
+            list.className = 'combo-list hidden';
+            list.setAttribute('role', 'listbox');
+            document.body.appendChild(list);
+
+            let rendered = [];
+            let activeIdx = -1;
+
+            const selectedOption = () => options.find((o) => o.value === select.value);
+
+            function updateClear() {
+                const show = select.value !== '' || input.value !== '';
+                clearBtn.classList.toggle('hidden', !show);
+            }
+
+            function syncFromSelect() {
+                const cur = selectedOption();
+                input.value = cur && cur.value !== '' ? cur.label : '';
+                input.setCustomValidity('');
+                updateClear();
+            }
+
+            function positionList() {
+                const r = input.getBoundingClientRect();
+                const vw = window.innerWidth;
+                const vh = window.innerHeight;
+                const width = Math.min(Math.max(r.width, 240), vw - 16);
+                const left = Math.max(8, Math.min(r.left, vw - width - 8));
+                const spaceBelow = vh - r.bottom - 8;
+                const spaceAbove = r.top - 8;
+                const want = Math.min(320, Math.max(140, rendered.length * 34 + 10));
+                list.style.width = width + 'px';
+                list.style.left = left + 'px';
+                if (spaceBelow >= want || spaceBelow >= spaceAbove) {
+                    list.style.top = (r.bottom + 4) + 'px';
+                    list.style.bottom = 'auto';
+                    list.style.maxHeight = Math.max(120, Math.min(320, spaceBelow - 4)) + 'px';
+                } else {
+                    list.style.top = 'auto';
+                    list.style.bottom = (vh - r.top + 4) + 'px';
+                    list.style.maxHeight = Math.max(120, Math.min(320, spaceAbove - 4)) + 'px';
+                }
+            }
+
+            function render(query) {
+                const q = norm(query);
+                const tokens = q.split(/\s+/).filter(Boolean);
+                let items = options.filter((o) => !o.disabled && (o.value !== '' || includeEmpty));
+                if (tokens.length) {
+                    items = items.filter((o) => tokens.every((t) => norm(o.label).includes(t)));
+                } else if (includeEmpty && emptyOpt) {
+                    items = [emptyOpt, ...items.filter((o) => o !== emptyOpt)];
+                }
+                const total = items.length;
+                rendered = items.slice(0, MAX_RENDER);
+                activeIdx = -1;
+                input.setAttribute('aria-activedescendant', '');
+
+                if (total === 0) {
+                    list.innerHTML = '<div class="combo-foot">' + esc(emptyText) + '</div>';
+                    return;
+                }
+                const html = rendered.map((o, i) => {
+                    const sel = o.value === select.value ? 'true' : 'false';
+                    const emptyCls = o.value === '' ? ' combo-option-empty' : '';
+                    return '<button type="button" class="combo-option' + emptyCls + '" role="option" id="' + listId + '-op' + i + '" data-idx="' + i + '" aria-selected="' + sel + '">'
+                        + '<span>' + highlight(o.label, tokens.length ? query : '') + '</span></button>';
+                }).join('');
+                const foot = total > rendered.length
+                    ? '<div class="combo-foot">Menampilkan ' + rendered.length + ' dari ' + total + ' — ketik untuk mempersempit</div>'
+                    : '';
+                list.innerHTML = html + foot;
+            }
+
+            function setActive(i) {
+                if (i < 0 || i >= rendered.length) return;
+                activeIdx = i;
+                list.querySelectorAll('.combo-option').forEach((el) => el.classList.toggle('combo-active', Number(el.dataset.idx) === i));
+                const el = list.querySelector('.combo-option[data-idx="' + i + '"]');
+                if (el) {
+                    input.setAttribute('aria-activedescendant', el.id);
+                    el.scrollIntoView({ block: 'nearest' });
+                }
+            }
+
+            function isOpen() { return !list.classList.contains('hidden'); }
+
+            function open() {
+                render(input.value);
+                list.classList.remove('hidden');
+                input.setAttribute('aria-expanded', 'true');
+                positionList();
+            }
+
+            function close(revert) {
+                if (!isOpen()) return;
+                list.classList.add('hidden');
+                input.setAttribute('aria-expanded', 'false');
+                activeIdx = -1;
+                if (revert) syncFromSelect();
+            }
+
+            function choose(item) {
+                if (!item) return;
+                select.value = item.value;
+                input.value = item.value === '' ? '' : item.label;
+                input.setCustomValidity('');
+                updateClear();
+                close(false);
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+
+            input.addEventListener('focus', () => open());
+            input.addEventListener('click', () => { if (!isOpen()) open(); });
+
+            input.addEventListener('input', () => {
+                // mengetik membatalkan pilihan sebelumnya sampai item dipilih
+                if (select.value !== '') select.value = '';
+                input.setCustomValidity(input.value.trim() !== '' ? 'Pilih dari daftar yang tersedia.' : '');
+                updateClear();
+                if (!isOpen()) open(); else { render(input.value); positionList(); }
+            });
+
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (!isOpen()) open();
+                    if (!rendered.length) return;
+                    const next = e.key === 'ArrowDown'
+                        ? (activeIdx < 0 ? 0 : Math.min(activeIdx + 1, rendered.length - 1))
+                        : (activeIdx < 0 ? rendered.length - 1 : Math.max(activeIdx - 1, 0));
+                    setActive(next);
+                } else if (e.key === 'Enter') {
+                    if (isOpen() && activeIdx >= 0 && rendered[activeIdx]) {
+                        e.preventDefault();
+                        choose(rendered[activeIdx]);
+                    }
+                } else if (e.key === 'Escape') {
+                    if (isOpen()) { e.preventDefault(); close(true); }
+                } else if (e.key === 'Tab') {
+                    close(true);
+                }
+            });
+
+            input.addEventListener('blur', () => {
+                setTimeout(() => { if (isOpen()) close(true); }, 140);
+            });
+
+            clearBtn.addEventListener('mousedown', (e) => e.preventDefault());
+            clearBtn.addEventListener('click', () => {
+                select.value = '';
+                input.value = '';
+                input.setCustomValidity('');
+                updateClear();
+                select.dispatchEvent(new Event('change', { bubbles: true }));
+                close(false);
+                input.focus();
+                open();
+            });
+
+            caret.addEventListener('mousedown', (e) => e.preventDefault());
+            caret.addEventListener('click', () => {
+                if (isOpen()) {
+                    close(true);
+                } else {
+                    input.focus();
+                    if (!isOpen()) open();
+                }
+            });
+
+            // Cegah blur saat klik opsi, lalu pilih
+            list.addEventListener('mousedown', (e) => e.preventDefault());
+            list.addEventListener('click', (e) => {
+                const el = e.target.closest('.combo-option');
+                if (!el) return;
+                const item = rendered[Number(el.dataset.idx)];
+                if (!item || item.disabled) return;
+                input.focus();
+                choose(item);
+            });
+
+            document.addEventListener('mousedown', (e) => {
+                if (!isOpen()) return;
+                if (wrap.contains(e.target) || list.contains(e.target)) return;
+                close(true);
+            });
+
+            const reposition = () => { if (isOpen()) positionList(); };
+            window.addEventListener('resize', reposition);
+            window.addEventListener('scroll', reposition, true);
+
+            const form = select.closest('form');
+            if (form) form.addEventListener('reset', () => setTimeout(syncFromSelect, 0));
+
+            syncFromSelect();
+        });
+    })();
+
 });

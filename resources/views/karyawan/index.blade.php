@@ -18,7 +18,7 @@
             <span class="material-symbols-outlined text-[14px] md:text-[16px]" aria-hidden="true">download</span> Template Excel
         </a>
     ', 'filters' => '
-        <select name="cabang" aria-label="Filter cabang" class="input w-auto py-1.5 text-[13px] shadow-sm md:py-2 md:text-body-md" onchange="this.form.submit()">
+        <select name="cabang" aria-label="Filter cabang" data-combobox data-placeholder="Cari cabang…" data-empty-text="Cabang tidak ditemukan" class="input w-auto py-1.5 text-[13px] shadow-sm md:py-2 md:text-body-md" onchange="this.form.submit()">
             <option value="">Semua cabang</option>
             ' . $daftarCabang->map(fn ($c) => '<option value="' . e($c) . '"' . (request('cabang') === (string) $c ? ' selected' : '') . '>' . e($c) . '</option>')->implode('') . '
         </select>

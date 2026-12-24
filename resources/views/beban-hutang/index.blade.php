@@ -45,22 +45,22 @@
         </div>
         <div>
             <label class="label mb-0.5 text-[11px] md:text-body-sm">Cabang</label>
-            <select name="cabang" class="input w-full md:w-48">
+            <x-combobox name="cabang" placeholder="Semua cabang — cari…" emptyText="Cabang tidak ditemukan" class="w-full md:w-48">
                 <option value="">Semua cabang</option>
                 @foreach ($daftarCabang as $cb)
                     <option value="{{ $cb }}" @selected((string) request('cabang') === (string) $cb)>{{ $cb }}</option>
                 @endforeach
-            </select>
+            </x-combobox>
         </div>
         @if (! $publik)
         <div>
             <label class="label mb-0.5 text-[11px] md:text-body-sm">Supplier</label>
-            <select name="supplier" class="input w-full md:w-48">
+            <x-combobox name="supplier" placeholder="Semua supplier — cari…" emptyText="Supplier tidak ditemukan" class="w-full md:w-56">
                 <option value="">Semua supplier</option>
                 @foreach (($suppliers ?? collect()) as $s)
                     <option value="{{ $s->id }}" @selected((string) request('supplier') === (string) $s->id)>{{ $s->nama }}</option>
                 @endforeach
-            </select>
+            </x-combobox>
         </div>
         @endif
         <div class="col-span-2 flex gap-2 md:col-span-1">
@@ -244,12 +244,12 @@
         <form method="POST" action="{{ route('beban-hutang.tetapkan') }}">
             @csrf
             <div class="flex flex-wrap items-center gap-2 border-b border-outline-variant p-3">
-                <select name="cabang" aria-label="Cabang beban" class="input w-56" required>
+                <x-combobox name="cabang" aria-label="Cabang beban" required placeholder="Cari cabang…" emptyText="Cabang tidak ditemukan" class="w-full md:w-56">
                     <option value="">— Pilih cabang —</option>
                     @foreach (\App\Models\InvoicePembelian::CABANG_SARAN as $cb)
                         <option value="{{ $cb }}">{{ $cb }}</option>
                     @endforeach
-                </select>
+                </x-combobox>
                 <button class="btn btn-primary btn-sm">
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">done_all</span> Tetapkan ke yg dipilih
                 </button>

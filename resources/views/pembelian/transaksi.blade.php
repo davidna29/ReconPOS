@@ -99,12 +99,12 @@
                         </div>
                         <div>
                             <label class="label">Supplier <span class="text-danger-red">*</span></label>
-                            <select name="supplier_id" required class="input">
+                            <x-combobox name="supplier_id" required placeholder="Cari supplier…" emptyText="Supplier tidak ditemukan" class="w-full">
                                 <option value="">-- Pilih Supplier --</option>
                                 @foreach ($suppliers as $s)
                                     <option value="{{ $s->id }}" @selected((int) old('supplier_id', $invoice?->supplier_id ?? request('supplier_id')) === $s->id)>{{ $s->nama }}</option>
                                 @endforeach
-                            </select>
+                            </x-combobox>
                         </div>
                         <div class="flex items-end">
                             <button type="button" class="btn btn-secondary btn-sm text-primary" onclick="document.getElementById('modal-supplier').classList.remove('hidden')">

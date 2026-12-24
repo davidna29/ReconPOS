@@ -25,22 +25,22 @@
             @csrf
             <div>
                 <label class="label">Supplier <span class="text-danger-red">*</span></label>
-                <select name="supplier_id" required class="input w-56">
+                <x-combobox name="supplier_id" required placeholder="Cari supplier…" emptyText="Supplier tidak ditemukan" class="w-full md:w-56">
                     <option value="">-- Pilih Supplier --</option>
                     @foreach ($suppliers as $s)
                         <option value="{{ $s->id }}" @selected((string) old('supplier_id', request('supplier')) === (string) $s->id)>{{ $s->nama }}</option>
                     @endforeach
-                </select>
+                </x-combobox>
                 @error('supplier_id')<span class="hint text-danger-red">{{ $message }}</span>@enderror
             </div>
             <div>
                 <label class="label">Cabang Beban (opsional)</label>
-                <select name="cabang" class="input w-56">
+                <x-combobox name="cabang" placeholder="Semua cabang" emptyText="Cabang tidak ditemukan" class="w-full md:w-56">
                     <option value="">Semua cabang</option>
                     @foreach ($daftarCabang as $cb)
                         <option value="{{ $cb }}" @selected((string) old('cabang', request('cabang')) === (string) $cb)>{{ $cb }}</option>
                     @endforeach
-                </select>
+                </x-combobox>
                 <span class="hint">Kosongkan = alokasi ke semua faktur supplier (perilaku lama).</span>
             </div>
             <div>
@@ -78,12 +78,12 @@
                 </div>
                 <form method="GET" action="{{ route('pembelian.bayar-bulk.index') }}" class="flex flex-wrap items-center gap-2 min-w-0">
                     <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari supplier / cabang / catatan..." aria-label="Cari riwayat bayar bulk" class="input w-56 py-1.5 text-[13px]">
-                    <select name="cabang" aria-label="Filter cabang" class="input w-auto py-1.5 text-[13px]">
+                    <x-combobox name="cabang" aria-label="Filter cabang" placeholder="Semua cabang" emptyText="Cabang tidak ditemukan" class="w-40 md:w-44" inputClass="py-1.5 text-[13px]">
                         <option value="">Semua cabang</option>
                         @foreach ($daftarCabang as $cb)
                             <option value="{{ $cb }}" @selected((string) request('cabang') === (string) $cb)>{{ $cb }}</option>
                         @endforeach
-                    </select>
+                    </x-combobox>
                     <input type="date" name="dari" value="{{ request('dari') }}" aria-label="Dari tanggal bayar" title="Dari tanggal bayar" class="input w-auto py-1.5 text-[13px]">
                     <input type="date" name="sampai" value="{{ request('sampai') }}" aria-label="Sampai tanggal bayar" title="Sampai tanggal bayar" class="input w-auto py-1.5 text-[13px]">
                     <select name="entries" aria-label="Jumlah entri per halaman" class="input w-auto py-1.5 text-[13px]" onchange="this.form.submit()">
