@@ -127,9 +127,13 @@ fi
 DID_DOWN=0
 # Guard BASH_SUBSHELL: subshell $(...) mewarisi trap EXIT — tanpa guard ini
 # `up` bisa jalan DINI di tengah deploy (insiden: up ganda 2026-10-01).
-naikkan_up() { if [ "${BASH_SUBSHELL:-0}" -ne 0 ]; then return 0; fi; if [ "$DID_DOWN" -eq 1 ]; then log "--- artisan up ---"; run_remote "$DEPLOY_PHP artisan up" || log "DARURAT: artisan up GAGAL — situs mungkin masih down, intervensi manual!"; fi; }
+naikkan_up() { if [ "${BASH_SUBSHELL:-0}" -ne 0 ]; then return 0; fi; if [ "$DID_DOWN" -eq 1 ]; then log "--- artisan up ---"; coba_ulang 3 "artisan up" "$DEPLOY_PHP artisan up" || log "DARURAT: artisan up GAGAL — situs mungkin masih down, intervensi manual!"; fi; }
 trap naikkan_up EXIT
 run_remote() { remote "cd '$PROJECT' && $1"; }
+# Ulangi perintah remote hingga N kali (jeda 2 dtk) — mengatasi gangguan FS/SSH
+# sesaat di shared hosting (insiden 2026-12-24: artisan gagal baca composer.json
+# sesaat padahal file ada, membuat langkah cache/up gagal palsu).
+coba_ulang() { local n=$1; local label=$2; shift 2; local i=1; while [ "$i" -le "$n" ]; do if run_remote "$*"; then return 0; fi; if [ "$i" -lt "$n" ]; then log "  (percobaan $i/$n gagal: $label — ulangi 2 dtk)"; sleep 2; fi; i=$((i + 1)); done; return 1; }
 if [ "$MAINTENANCE" -eq 1 ]; then
   log "--- maintenance down ---"
   run_remote "$DEPLOY_PHP artisan down" || true
@@ -193,13 +197,13 @@ log "--- migrate --force ---"
 run_remote "$DEPLOY_PHP artisan migrate --force"
 log "--- izin + cache ---"
 run_remote "chmod -R 775 storage bootstrap/cache"
-run_remote "$DEPLOY_PHP artisan optimize:clear && $DEPLOY_PHP artisan config:cache && $DEPLOY_PHP artisan route:cache && $DEPLOY_PHP artisan view:cache"
+coba_ulang 3 "cache" "$DEPLOY_PHP artisan optimize:clear && $DEPLOY_PHP artisan config:cache && $DEPLOY_PHP artisan route:cache && $DEPLOY_PHP artisan view:cache" || { log "GAGAL: langkah cache gagal 3x."; exit 1; }
 
 # 9b. Guard agregasi: latih query sensitif ONLY_FULL_GROUP_BY di DB hosting
 # (SELECT saja, tanpa tulis). Gagal = pola GROUP BY tak portabel di MariaDB
 # (insiden 1055 /beban-hutang 500: 2026-10-01). Trap tetap menaikkan `up`.
 log "--- db:cek-agregasi (guard ONLY_FULL_GROUP_BY) ---"
-run_remote "$DEPLOY_PHP artisan db:cek-agregasi" || { log "GAGAL: query agregat tak jalan di MariaDB hosting. Situs dinaikkan kembali — perbaiki pola GROUP BY lalu deploy ulang."; exit 1; }
+coba_ulang 2 "db:cek-agregasi" "$DEPLOY_PHP artisan db:cek-agregasi" || { log "GAGAL: query agregat tak jalan di MariaDB hosting. Situs dinaikkan kembali — perbaiki pola GROUP BY lalu deploy ulang."; exit 1; }
 
 # 10. Verifikasi HTTP (ikut redirect: root tamu 302 ke publik/login itu normal).
 KODE=$(curl -sL -o /dev/null -w "%{http_code}" --max-time 30 "$DEPLOY_URL")
