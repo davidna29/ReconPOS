@@ -67,9 +67,36 @@
     </div>
 
     <div class="card animate-rise overflow-hidden" style="--rise-delay:.12s">
-        <div class="flex items-center gap-2 border-b border-outline-variant bg-slate-50 px-4 py-3">
-            <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">history</span>
-            <h3 class="text-headline-sm text-on-surface">Riwayat Bayar Bulk</h3>
+        <div class="border-b border-outline-variant bg-slate-50 px-4 py-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">history</span>
+                    <h3 class="text-headline-sm text-on-surface">Riwayat Bayar Bulk</h3>
+                    @if ($adaFilter ?? false)
+                        <span class="badge badge-slate">{{ $riwayat->total() }} hasil</span>
+                    @endif
+                </div>
+                <form method="GET" action="{{ route('pembelian.bayar-bulk.index') }}" class="flex flex-wrap items-center gap-2 min-w-0">
+                    <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari supplier / cabang / catatan..." aria-label="Cari riwayat bayar bulk" class="input w-56 py-1.5 text-[13px]">
+                    <select name="cabang" aria-label="Filter cabang" class="input w-auto py-1.5 text-[13px]">
+                        <option value="">Semua cabang</option>
+                        @foreach ($daftarCabang as $cb)
+                            <option value="{{ $cb }}" @selected((string) request('cabang') === (string) $cb)>{{ $cb }}</option>
+                        @endforeach
+                    </select>
+                    <input type="date" name="dari" value="{{ request('dari') }}" aria-label="Dari tanggal bayar" title="Dari tanggal bayar" class="input w-auto py-1.5 text-[13px]">
+                    <input type="date" name="sampai" value="{{ request('sampai') }}" aria-label="Sampai tanggal bayar" title="Sampai tanggal bayar" class="input w-auto py-1.5 text-[13px]">
+                    <select name="entries" aria-label="Jumlah entri per halaman" class="input w-auto py-1.5 text-[13px]" onchange="this.form.submit()">
+                        @foreach ([10, 25, 50, 100] as $n)
+                            <option value="{{ $n }}" @selected((int) request('entries', 10) === $n)>{{ $n }} entri</option>
+                        @endforeach
+                    </select>
+                    <button class="btn btn-secondary btn-sm">Cari</button>
+                    @if ($adaFilter ?? false)
+                        <a href="{{ route('pembelian.bayar-bulk.index') }}" class="btn btn-secondary btn-sm">Reset</a>
+                    @endif
+                </form>
+            </div>
         </div>
         <div class="overflow-x-auto">
             <table class="tbl tbl-cards">
@@ -117,7 +144,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="9" class="py-10 text-center text-secondary">Belum ada pembayaran bulk.</td></tr>
+                        <tr><td colspan="9" class="py-10 text-center text-secondary">{{ ($adaFilter ?? false) ? 'Tidak ada pembayaran bulk yang cocok dengan pencarian.' : 'Belum ada pembayaran bulk.' }}</td></tr>
                     @endforelse
                 </tbody>
             </table>

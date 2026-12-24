@@ -446,4 +446,96 @@ class BayarBulkTest extends TestCase
         // riwayat menampilkan cabang; header lama (NULL) tampil '-'
         $this->get(route('pembelian.bayar-bulk.index'))->assertOk()->assertSee('TERMINAL BAN 3');
     }
+
+    // ---- Pencarian & filter Riwayat Bayar Bulk ----
+
+    private function bayarBulkDengan(Supplier $s, string $tgl, string $catatan = '', ?string $bukti = null, ?string $cabang = null): void
+    {
+        app(PembelianService::class)->bayarBulk(
+            $s->id, 500000, \Illuminate\Support\Carbon::parse($tgl), $catatan ?: null, $bukti, $cabang
+        );
+    }
+
+    private function siapkanDuaSupplier(): array
+    {
+        $a = Supplier::create(['nama' => 'PT. ALFA', 'kontak' => '0811']);
+        $b = Supplier::create(['nama' => 'PT. BETA', 'kontak' => '0812']);
+        $barang = $this->barang('B-SRC');
+        $this->hutang1jt($a, $barang, '2026-06-01 10:00', 'INV-ALFA');
+        $this->hutang1jt($b, $barang, '2026-06-02 10:00', 'INV-BETA');
+        InvoicePembelian::where('no_invoice', 'INV-ALFA')->update(['cabang' => 'TERMINAL BAN 1']);
+        InvoicePembelian::where('no_invoice', 'INV-BETA')->update(['cabang' => 'TERMINAL BAN 2']);
+
+        return [$a, $b];
+    }
+
+    private const ROW_ALFA = 'data-label="Supplier" class="font-medium">PT. ALFA';
+    private const ROW_BETA = 'data-label="Supplier" class="font-medium">PT. BETA';
+
+    public function test_cari_riwayat_berdasarkan_supplier_cabang_catatan_bukti(): void
+    {
+        $this->authUser();
+        [$a, $b] = $this->siapkanDuaSupplier();
+        $this->bayarBulkDengan($a, '2026-06-05', 'transfer BCA', 'https://drive.google.com/file/d/alfa', 'TERMINAL BAN 1');
+        $this->bayarBulkDengan($b, '2026-06-06', 'via mandiri', null, 'TERMINAL BAN 2');
+
+        // q = nama supplier
+        $this->get(route('pembelian.bayar-bulk.index', ['q' => 'ALFA']))->assertOk()
+            ->assertSee(self::ROW_ALFA, false)->assertDontSee(self::ROW_BETA, false)->assertSee('1 hasil');
+        // q = cabang
+        $this->get(route('pembelian.bayar-bulk.index', ['q' => 'TERMINAL BAN 2']))->assertOk()
+            ->assertSee(self::ROW_BETA, false)->assertDontSee(self::ROW_ALFA, false);
+        // q = catatan
+        $this->get(route('pembelian.bayar-bulk.index', ['q' => 'mandiri']))->assertOk()
+            ->assertSee(self::ROW_BETA, false)->assertDontSee(self::ROW_ALFA, false);
+        // q = link bukti
+        $this->get(route('pembelian.bayar-bulk.index', ['q' => 'd/alfa']))->assertOk()
+            ->assertSee(self::ROW_ALFA, false)->assertDontSee(self::ROW_BETA, false);
+        // tidak ada yang cocok
+        $this->get(route('pembelian.bayar-bulk.index', ['q' => 'tidak-ada-xyz']))->assertOk()
+            ->assertSee('Tidak ada pembayaran bulk yang cocok');
+    }
+
+    public function test_filter_cabang_dan_rentang_tanggal(): void
+    {
+        $this->authUser();
+        [$a, $b] = $this->siapkanDuaSupplier();
+        $this->bayarBulkDengan($a, '2026-06-05', '', null, 'TERMINAL BAN 1');
+        $this->bayarBulkDengan($b, '2026-06-20', '', null, 'TERMINAL BAN 2');
+
+        $this->get(route('pembelian.bayar-bulk.index', ['cabang' => 'TERMINAL BAN 1']))->assertOk()
+            ->assertSee(self::ROW_ALFA, false)->assertDontSee(self::ROW_BETA, false);
+
+        $this->get(route('pembelian.bayar-bulk.index', ['dari' => '2026-06-10']))->assertOk()
+            ->assertSee(self::ROW_BETA, false)->assertDontSee(self::ROW_ALFA, false);
+        $this->get(route('pembelian.bayar-bulk.index', ['sampai' => '2026-06-10']))->assertOk()
+            ->assertSee(self::ROW_ALFA, false)->assertDontSee(self::ROW_BETA, false);
+        $this->get(route('pembelian.bayar-bulk.index', ['dari' => '2026-06-01', 'sampai' => '2026-06-30']))->assertOk()
+            ->assertSee(self::ROW_ALFA, false)->assertSee(self::ROW_BETA, false);
+    }
+
+    public function test_entries_dan_query_pencarian_bertahan_di_paginasi(): void
+    {
+        $this->authUser();
+        $barang = $this->barang('B-ENT');
+        for ($i = 1; $i <= 12; $i++) {
+            $s = Supplier::create(['nama' => sprintf('PT. MASAL %02d', $i), 'kontak' => '0800']);
+            $this->hutang1jt($s, $barang, '2026-06-01 10:00', 'INV-ENT-' . $i);
+            $this->bayarBulkDengan($s, '2026-06-0' . (($i % 9) + 1));
+        }
+
+        // default 10 baris/halaman
+        $default = $this->get(route('pembelian.bayar-bulk.index'))->assertOk()->getContent();
+        $this->assertSame(10, substr_count($default, 'data-label="Supplier"'));
+
+        // entries=25 → semua 12 baris
+        $duaPuluhLima = $this->get(route('pembelian.bayar-bulk.index', ['entries' => 25]))->assertOk()->getContent();
+        $this->assertSame(12, substr_count($duaPuluhLima, 'data-label="Supplier"'));
+
+        // q + paginasi: tautan halaman 2 harus membawa parameter q
+        $cari = $this->get(route('pembelian.bayar-bulk.index', ['q' => 'PT. MASAL']))->assertOk()->getContent();
+        $this->assertSame(10, substr_count($cari, 'data-label="Supplier"'));
+        $this->assertStringContainsString('q=PT.', $cari);
+        $this->assertStringContainsString('page=2', $cari);
+    }
 }

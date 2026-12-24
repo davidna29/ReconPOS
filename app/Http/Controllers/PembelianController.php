@@ -325,19 +325,47 @@ class PembelianController extends Controller
     }
 
     /** Laman khusus bayar bulk: form + riwayat (tracking). */
-    public function bayarBulkIndex()
+    public function bayarBulkIndex(Request $request)
     {
         $suppliers = Supplier::orderBy('nama')->get();
         $daftarCabang = InvoicePembelian::where('jenis', 'hutang')
             ->whereNotNull('cabang')->where('cabang', '<>', '')
             ->distinct()->orderBy('cabang')->pluck('cabang');
 
-        $riwayat = \App\Models\BulkBayarHutang::with('supplier')
-            ->withCount('pembayaran as baris_aktif')
-            ->latest()
-            ->paginate(10);
+        $query = \App\Models\BulkBayarHutang::with('supplier')
+            ->withCount('pembayaran as baris_aktif');
 
-        return view('pembelian.bayar-bulk-index', compact('suppliers', 'daftarCabang', 'riwayat'));
+        if (($cabang = trim((string) $request->get('cabang'))) !== '') {
+            $query->where('cabang', $cabang);
+        }
+        $dari = trim((string) $request->get('dari'));
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $dari)) {
+            $query->whereDate('tanggal_bayar', '>=', $dari);
+        }
+        $sampai = trim((string) $request->get('sampai'));
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $sampai)) {
+            $query->whereDate('tanggal_bayar', '<=', $sampai);
+        }
+        if (($s = trim((string) $request->get('q'))) !== '') {
+            $query->where(fn ($w) => $w->where('cabang', 'like', "%{$s}%")
+                ->orWhere('catatan', 'like', "%{$s}%")
+                ->orWhere('bukti_url', 'like', "%{$s}%")
+                ->orWhereHas('supplier', fn ($sq) => $sq->where('nama', 'like', "%{$s}%")));
+        }
+
+        $entries = (int) ($request->get('entries') ?: 10);
+        if (! in_array($entries, [10, 25, 50, 100], true)) {
+            $entries = 10;
+        }
+
+        $riwayat = $query->latest()->orderByDesc('id')
+            ->paginate($entries)->withQueryString();
+
+        $adaFilter = $s !== '' || $cabang !== ''
+            || preg_match('/^\d{4}-\d{2}-\d{2}$/', $dari) === 1
+            || preg_match('/^\d{4}-\d{2}-\d{2}$/', $sampai) === 1;
+
+        return view('pembelian.bayar-bulk-index', compact('suppliers', 'daftarCabang', 'riwayat', 'adaFilter'));
     }
 
     /** Pratinjau alokasi bayar-bulk per supplier (read-only, tanpa menulis DB). */
